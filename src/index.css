@@ -15,7 +15,52 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   
-  /* shadcn/ui CSS variables */
+  /* 🎨 FYE AI DESIGN SYSTEM - Exact Figma Specs */
+  
+  /* === COLORS === */
+  /* Surface Colors */
+  --color-page-bg: #0E0E0F;
+  --color-card-bg: #151518;
+  --color-elevated-card: #1C1C20;
+  
+  /* Typography Colors */
+  --color-text-primary: #FFFFFF;
+  --color-text-body: #D4D4D8;
+  --color-text-secondary: #A1A1AA;
+  --color-text-meta: #8B8B95;
+  
+  /* UI Colors */
+  --color-border: rgba(255, 255, 255, 0.05);
+  --color-border-hover: rgba(255, 255, 255, 0.06);
+  
+  /* === SPACING (8px Grid) === */
+  --space-1: 8px;    /* Base unit */
+  --space-2: 16px;   /* Element stacks */
+  --space-3: 24px;   /* Card padding */
+  --space-4: 32px;   /* Major sections */
+  
+  /* === BORDER RADIUS === */
+  --radius-card: 14px;
+  --radius-button: 10px;
+  --radius-input: 8px;
+  
+  /* === TYPOGRAPHY === */
+  --text-title-size: 20px;
+  --text-title-weight: 600;
+  
+  --text-section-size: 13px;
+  --text-section-weight: 500;
+  
+  --text-body-size: 14px;
+  --text-body-weight: 400;
+  
+  --text-meta-size: 12px;
+  --text-meta-weight: 500;
+  
+  /* === SHADOWS === */
+  --shadow-card: 0 0 0 1px rgba(255,255,255,0.04), 0 6px 20px rgba(0,0,0,0.4);
+  
+  /* shadcn/ui CSS variables (kept for compatibility) */
   --background: 0 0% 100%;
   --foreground: 0 0% 3.9%;
   --card: 0 0% 100%;
@@ -122,8 +167,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: white;
-  color: #111827;
+  background-color: var(--color-page-bg);
+  color: var(--color-text-body);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
@@ -132,6 +177,94 @@ body {
   /* Prevent horizontal overflow on mobile */
   overflow-x: hidden;
 }
+
+/* === DESIGN SYSTEM UTILITY CLASSES === */
+
+/* Card Styles */
+.ds-card {
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.ds-card-elevated {
+  background: var(--color-elevated-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* Button Styles */
+.ds-button {
+  background: #1F1F24;
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius-button);
+  height: 36px;
+  padding: 0 14px;
+  font-size: var(--text-section-size);
+  font-weight: var(--text-section-weight);
+  color: var(--color-text-body);
+  transition: all 0.2s ease;
+}
+
+.ds-button:hover {
+  background: #252529;
+  border-color: rgba(255,255,255,0.08);
+}
+
+.ds-button-primary {
+  background: linear-gradient(135deg, #FF4FD8, #9A5CFF);
+  border: none;
+  color: var(--color-text-primary);
+}
+
+.ds-button-primary:hover {
+  opacity: 0.9;
+}
+
+/* Typography Classes */
+.ds-text-title {
+  font-size: var(--text-title-size);
+  font-weight: var(--text-title-weight);
+  color: var(--color-text-primary);
+  line-height: 1.4;
+}
+
+.ds-text-section {
+  font-size: var(--text-section-size);
+  font-weight: var(--text-section-weight);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.ds-text-body {
+  font-size: var(--text-body-size);
+  font-weight: var(--text-body-weight);
+  color: var(--color-text-body);
+  line-height: 1.5;
+}
+
+.ds-text-meta {
+  font-size: var(--text-meta-size);
+  font-weight: var(--text-meta-weight);
+  color: var(--color-text-meta);
+  line-height: 1.4;
+}
+
+/* Spacing Utilities */
+.ds-space-1 { margin: var(--space-1); }
+.ds-space-2 { margin: var(--space-2); }
+.ds-space-3 { margin: var(--space-3); }
+.ds-space-4 { margin: var(--space-4); }
+
+.ds-gap-1 { gap: var(--space-1); }
+.ds-gap-2 { gap: var(--space-2); }
+.ds-gap-3 { gap: var(--space-3); }
+.ds-gap-4 { gap: var(--space-4); }
+
+.ds-p-3 { padding: var(--space-3); }
+.ds-p-4 { padding: var(--space-4); }
 
 @font-face {
   font-family: 'GummyBook Serif';

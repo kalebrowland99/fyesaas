@@ -10,18 +10,37 @@ import {
     LoaderIcon,
     MenuIcon,
     CameraIcon,
+    HomeIcon,
+    SparklesIcon,
+    FolderIcon,
+    BookOpenIcon,
+    SearchIcon,
+    BellIcon,
+    SettingsIcon,
+    MoreHorizontalIcon,
+    PlusIcon,
+    TrendingUpIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ChevronDownIcon,
+    Music2Icon,
+    ThumbsUpIcon,
+    ThumbsDownIcon,
+    Share2Icon,
+    UserIcon,
+    LogOutIcon,
+    PaletteIcon,
+    UsersIcon,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import * as React from "react"
-import { ChatSidebar } from "./chat-sidebar";
-import { getCurrentUser, onAuthStateChange } from "@/lib/firebase";
+import { useNavigate } from "react-router-dom";
+import { getCurrentUser, onAuthStateChange, signOut } from "@/lib/firebase";
 import { stripeFunctions, executeStripeFunction, formatStripeContextForAI } from "@/lib/openai-stripe";
 import { generateAIResponse, isOpenAIConfigured, getMockAIResponse, type ChatMessage } from "@/lib/openai";
 import StripePaymentDebug from "../debug/StripePaymentDebug";
 import StripeApiKeySetup from "../stripe/StripeApiKeySetup";
-import OTPDialog from "./otpdialog";
 import { AuthModal } from "../auth/AuthModal";
-import { UserProfile } from "../auth/UserProfile";
 
 interface UseAutoResizeTextareaProps {
     minHeight: number;
@@ -74,1215 +93,664 @@ function useAutoResizeTextarea({
     return { textareaRef, adjustHeight };
 }
 
-
-interface TextareaProps
-  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  containerClassName?: string;
-  showRing?: boolean;
+interface WorkspaceItem {
+    id: string;
+    title: string;
+    description: string;
+    duration: string;
+    thumbnail?: string;
+    version?: string;
+    isPreview?: boolean;
 }
-
-const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, containerClassName, showRing = true, ...props }, ref) => {
-    const [isFocused, setIsFocused] = React.useState(false);
-    
-    return (
-      <div className={cn(
-        "relative",
-        containerClassName
-      )}>
-        <textarea
-          className={cn(
-            "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm",
-            "transition-all duration-200 ease-in-out",
-            "placeholder:text-muted-foreground",
-            "disabled:cursor-not-allowed disabled:opacity-50",
-            showRing ? "focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0" : "",
-            className
-          )}
-          ref={ref}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          {...props}
-        />
-        
-        {showRing && isFocused && (
-          <motion.span 
-            className="absolute inset-0 rounded-md pointer-events-none ring-2 ring-offset-0 ring-blue-500/30"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          />
-        )}
-        {props.onChange && (
-          <div 
-            className="absolute bottom-2 right-2 opacity-0 w-2 h-2 bg-blue-500 rounded-full"
-            style={{
-              animation: 'none',
-            }}
-            id="textarea-ripple"
-          />
-        )}
-      </div>
-    )
-  }
-)
-Textarea.displayName = "Textarea"
 
 export function AnimatedAIChat() {
     const [value, setValue] = useState("");
-    const [attachments, setAttachments] = useState<string[]>([]);
     const [imageAttachments, setImageAttachments] = useState<File[]>([]);
     const [isDragOver, setIsDragOver] = useState(false);
-    const [isTyping, setIsTyping] = useState(false);
-    const [isPending, startTransition] = useTransition();
-    const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
     const { textareaRef, adjustHeight } = useAutoResizeTextarea({
-        minHeight: 60,
-        maxHeight: 200,
+        minHeight: 120,
+        maxHeight: 300,
     });
-    const [inputFocused, setInputFocused] = useState(false);
+    
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const chatContainerRef = useRef<HTMLDivElement>(null);
+    const profileDropdownRef = useRef<HTMLDivElement>(null);
     
-    // Sidebar state
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-    const [isMobile, setIsMobile] = useState(false);
-    const [conversations, setConversations] = useState([
-        {
-            id: "1",
-            title: "Getting Started with ChatMRR",
-            lastMessage: "How can I help you today?",
-            timestamp: new Date(Date.now() - 1000 * 60 * 30), // 30 minutes ago
-            isActive: true,
-        },
-        {
-            id: "2", 
-            title: "Project Planning Discussion",
-            lastMessage: "Let's break down the project requirements...",
-            timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2 hours ago
-        },
-        {
-            id: "3",
-            title: "Code Review Session",
-            lastMessage: "The implementation looks good, but...",
-            timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24), // 1 day ago
-        },
-    ]);
-    const [activeConversationId, setActiveConversationId] = useState("1");
-    
-    // Stripe connection state
+    // State
     const [stripeConnected, setStripeConnected] = useState(false);
     const [stripeAnalytics, setStripeAnalytics] = useState<any>(null);
     const [showApiKeySetup, setShowApiKeySetup] = useState(false);
-    
-    // Debug state removed
-    
-    // Auth state
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [showAuthModal, setShowAuthModal] = useState(false);
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+    // Right sidebar defaults to 50% of screen width (as per design specs)
+    const [rightSidebarWidth, setRightSidebarWidth] = useState(typeof window !== 'undefined' ? window.innerWidth * 0.5 : 600);
+    const [isResizing, setIsResizing] = useState(false);
+    const navigate = useNavigate();
+    const [showAudio, setShowAudio] = useState(false);
+    const [showLyrics, setShowLyrics] = useState(false);
+    const [isInstrumental, setIsInstrumental] = useState(false);
     
-    // Chat messages state
-    const [messages, setMessages] = useState<ChatMessage[]>([
+    const [workspaceItems, setWorkspaceItems] = useState<WorkspaceItem[]>([
         {
-            id: '1',
-            content: 'Welcome to ChatMRR! 🚀 I\'m your specialized Stripe analytics AI assistant. I can help you understand your business metrics, analyze revenue trends, track customer behavior, and provide actionable insights from your Stripe data.\n\nTo get started, connect your Stripe account using the button above, then ask me questions like:\n• "What\'s my MRR growth this month?"\n• "Show me my top customers"\n• "How is my churn rate trending?"\n• "Forecast my revenue for next quarter"',
-            sender: 'ai',
-            timestamp: new Date(),
+            id: "1",
+            title: "Hello, Tiny Hook",
+            description: "Playful bedroom-pop bounce with a...",
+            duration: "1:42",
+            version: "v4.5-all",
+            thumbnail: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200&h=200&fit=crop"
+        },
+        {
+            id: "2", 
+            title: "Hello, Tiny Hook",
+            description: "Playful bedroom-pop bounce with a...",
+            duration: "1:06",
+            version: "v4.5-all",
+            thumbnail: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=200&h=200&fit=crop"
+        },
+        {
+            id: "3",
+            title: "He...",
+            description: "Warm indie-pop...",
+            duration: "1:00",
+            version: "v5 Preview",
+            isPreview: true,
+            thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=200&h=200&fit=crop"
+        },
+        {
+            id: "4",
+            title: "He...",
+            description: "Warm indie-pop...",
+            duration: "1:00",
+            version: "v5 Preview",
+            isPreview: true,
+            thumbnail: "https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=200&h=200&fit=crop"
+        },
+        {
+            id: "5",
+            title: "I've been making over $5...",
+            description: "pop, classic country",
+            duration: "3:04",
+            version: "v3.5",
+            thumbnail: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop"
+        },
+        {
+            id: "6",
+            title: "I've been making over $5...",
+            description: "pop, classic country",
+            duration: "2:52",
+            version: "v3.5",
+            thumbnail: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=200&h=200&fit=crop"
+        },
+        {
+            id: "7",
+            title: "I've been making over $5...",
+            description: "girl country",
+            duration: "2:38",
+            version: "v3.5",
+            thumbnail: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=200&h=200&fit=crop"
+        },
+        {
+            id: "8",
+            title: "I've been making over $5...",
+            description: "girl country",
+            duration: "1:00",
+            version: "v3.5",
+            thumbnail: "https://images.unsplash.com/photo-1415886541506-6efc5e4b1786?w=200&h=200&fit=crop"
         }
     ]);
-    const [isGenerating, setIsGenerating] = useState(false);
-    const [showScrollButton, setShowScrollButton] = useState(false);
-
-
 
     useEffect(() => {
-        const handleMouseMove = (e: MouseEvent) => {
-            setMousePosition({ x: e.clientX, y: e.clientY });
-        };
+        const unsubscribe = onAuthStateChange((user) => {
+            setCurrentUser(user);
+        });
+        return () => unsubscribe();
+    }, []);
 
-        const handleKeyDown = (e: KeyboardEvent) => {
-            // Toggle sidebar with Ctrl/Cmd + B
-            if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
-                e.preventDefault();
-                setIsSidebarCollapsed(!isSidebarCollapsed);
+    // Close profile dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
+                setShowProfileDropdown(false);
             }
         };
 
-        const checkMobile = () => {
-            const mobile = window.innerWidth < 768;
-            setIsMobile(mobile);
-            // Auto-collapse sidebar on mobile
-            if (mobile) {
-                setIsSidebarCollapsed(true);
-            }
-        };
-
-        checkMobile();
-        window.addEventListener('mousemove', handleMouseMove);
-        window.addEventListener('keydown', handleKeyDown);
-        window.addEventListener('resize', checkMobile);
-        return () => {
-            window.removeEventListener('mousemove', handleMouseMove);
-            window.removeEventListener('keydown', handleKeyDown);
-            window.removeEventListener('resize', checkMobile);
-        };
-    }, [isSidebarCollapsed]);
-
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            if (value.trim() && !isGenerating) {
-                handleSendMessage();
-            }
+        if (showProfileDropdown) {
+            document.addEventListener('mousedown', handleClickOutside);
         }
-    };
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showProfileDropdown]);
+
+    // Handle sidebar resizing
+    useEffect(() => {
+        const handleMouseMove = (e: MouseEvent) => {
+            if (!isResizing) return;
+            
+            const newWidth = window.innerWidth - e.clientX;
+            // Constrain width between 320px and 70% of screen
+            const minWidth = 320;
+            const maxWidth = window.innerWidth * 0.7;
+            const constrainedWidth = Math.min(Math.max(newWidth, minWidth), maxWidth);
+            setRightSidebarWidth(constrainedWidth);
+        };
+
+        const handleMouseUp = () => {
+            setIsResizing(false);
+        };
+
+        if (isResizing) {
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+            document.body.style.cursor = 'ew-resize';
+            document.body.style.userSelect = 'none';
+        }
+
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+        };
+    }, [isResizing]);
 
     const handleSendMessage = async () => {
-        if ((value.trim() || imageAttachments.length > 0) && !isGenerating) {
-            const userMessage = value.trim();
-            const messageId = Date.now().toString();
-            
-            // Add user message to chat
-            const newUserMessage: ChatMessage = {
-                id: messageId,
-                content: userMessage,
-                sender: 'user',
-                timestamp: new Date(),
-                images: imageAttachments.length > 0 ? imageAttachments.map(file => URL.createObjectURL(file)) : undefined,
-            };
-            
-            setMessages(prev => [...prev, newUserMessage]);
-            setValue("");
-            setImageAttachments([]);
-            adjustHeight(true);
-            
-            // Start generating AI response
-            setIsGenerating(true);
-            setIsTyping(true);
-            
-            try {
-                let aiResponse: string;
-                
-                // Debug logging
-                console.log('🔍 [DEBUG] Processing message:', userMessage);
-                console.log('🔍 [DEBUG] Stripe connected:', stripeConnected);
-                console.log('🔍 [DEBUG] Stripe analytics available:', !!stripeAnalytics);
-                console.log('🔍 [DEBUG] OpenAI configured:', isOpenAIConfigured());
-                console.log('🔍 [DEBUG] Current user:', !!currentUser);
-                
-                // Process with AI or fallback responses
-                
-                // For AI metrics SaaS, treat all queries as Stripe-related
-                // Users come here specifically to analyze their Stripe data
-                const isStripeQuery = true;
-                
-                // Debug logging for connection status
-                console.log('🔍 [DEBUG] Connection Status Check:');
-                console.log('🔍 [DEBUG] - stripeConnected:', stripeConnected);
-                console.log('🔍 [DEBUG] - stripeAnalytics exists:', !!stripeAnalytics);
-                console.log('🔍 [DEBUG] - stripeAnalytics keys:', stripeAnalytics ? Object.keys(stripeAnalytics) : 'none');
-                console.log('🔍 [DEBUG] - currentUser exists:', !!currentUser);
-                console.log('🔍 [DEBUG] - currentUser.uid:', currentUser?.uid);
-                console.log('🔍 [DEBUG] - isOpenAIConfigured:', isOpenAIConfigured());
-                
-                // Check if OpenAI is configured and use it for all queries
-                if (isOpenAIConfigured()) {
-                    console.log('🤖 [AI] Using OpenAI with Stripe data:', !!stripeAnalytics);
-                    console.log('🤖 [AI] Stripe analytics MRR:', stripeAnalytics?.subscriptions?.mrr);
-                    console.log('🤖 [AI] Full analytics object keys:', stripeAnalytics ? Object.keys(stripeAnalytics) : 'none');
-                    
-                    // Use real OpenAI with Stripe analytics data (should already be loaded from connection time)
-                    aiResponse = await generateAIResponse(
-                        [...messages, newUserMessage], 
-                        stripeAnalytics, 
-                        currentUser?.uid
-                    );
-                } else if (isStripeQuery && stripeConnected && stripeAnalytics) {
-                    // Fallback to template responses if OpenAI not configured
-                    console.log('📋 [FALLBACK] Using template response with Stripe data');
-                    console.log('📋 [FALLBACK] Customer data available:', stripeAnalytics?.customers);
-                    aiResponse = generateStripeDataResponse(userMessage, stripeAnalytics);
-                } else if (isStripeQuery && !stripeConnected) {
-                    // Stripe query but not connected
-                    console.log('❌ [DEBUG] Stripe not connected - showing connection message');
-                    aiResponse = "I'd love to help analyze your Stripe data! However, I notice you haven't connected your Stripe account yet. Please click the 'Connect Stripe' button to enable me to access your business metrics and provide detailed analytics.";
-                } else {
-                    // Use mock response for general queries
-                    console.log('🔄 [DEBUG] Using mock response - no Stripe data available');
-                    aiResponse = getMockAIResponse(userMessage);
-                }
-                
-                // Add AI response to chat
-                const aiMessage: ChatMessage = {
-                    id: (Date.now() + 1).toString(),
-                    content: aiResponse,
-                    sender: 'ai',
-                    timestamp: new Date(),
-                };
-                
-                setMessages(prev => [...prev, aiMessage]);
-                
-            } catch (error) {
-                console.error('Error generating AI response:', error);
-                
-                // Add error message
-                const errorMessage: ChatMessage = {
-                    id: (Date.now() + 1).toString(),
-                    content: 'I apologize, but I encountered an error while processing your message. Please try again.',
-                    sender: 'ai',
-                    timestamp: new Date(),
-                };
-                
-                setMessages(prev => [...prev, errorMessage]);
-            } finally {
+        if (!value.trim()) return;
+        
+        // Handle message generation here
+        setIsGenerating(true);
+        // Your existing message logic
                 setIsGenerating(false);
-                setIsTyping(false);
-            }
+    };
+
+    const handleLogout = async () => {
+        try {
+            await signOut();
+            navigate('/');
+        } catch (error) {
+            console.error('Error signing out:', error);
         }
     };
 
-
-    const handleAttachFile = () => {
-        const mockFileName = `file-${Math.floor(Math.random() * 1000)}.pdf`;
-        setAttachments(prev => [...prev, mockFileName]);
-    };
-
-    const removeAttachment = (index: number) => {
-        setAttachments(prev => prev.filter((_, i) => i !== index));
-    };
-
-    const removeImageAttachment = (index: number) => {
-        setImageAttachments(prev => prev.filter((_, i) => i !== index));
-    };
-
-    // Drag and drop handlers
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
-        e.stopPropagation();
         setIsDragOver(true);
     };
 
     const handleDragLeave = (e: React.DragEvent) => {
         e.preventDefault();
-        e.stopPropagation();
         setIsDragOver(false);
     };
 
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
-        e.stopPropagation();
         setIsDragOver(false);
-
-        const files = Array.from(e.dataTransfer.files);
-        const imageFiles = files.filter(file => file.type.startsWith('image/'));
-        
-        if (imageFiles.length > 0) {
-            setImageAttachments(prev => [...prev, ...imageFiles]);
-        }
-    };
-    
-
-    // Sidebar handlers
-    const handleToggleSidebar = () => {
-        setIsSidebarCollapsed(!isSidebarCollapsed);
-    };
-
-    const handleNewChat = () => {
-        const newId = Date.now().toString();
-        const newConversation = {
-            id: newId,
-            title: "New Chat",
-            lastMessage: "Start a new conversation...",
-            timestamp: new Date(),
-        };
-        setConversations(prev => [newConversation, ...prev]);
-        setActiveConversationId(newId);
-        setValue("");
-        setAttachments([]);
-    };
-
-    const handleSelectConversation = (id: string) => {
-        setActiveConversationId(id);
-        setConversations(prev => 
-            prev.map(conv => ({ ...conv, isActive: conv.id === id }))
+        const files = Array.from(e.dataTransfer.files).filter(file => 
+            file.type.startsWith('image/')
         );
-    };
-
-    const handleDeleteConversation = (id: string) => {
-        setConversations(prev => prev.filter(conv => conv.id !== id));
-        if (activeConversationId === id && conversations.length > 1) {
-            const remainingConvs = conversations.filter(conv => conv.id !== id);
-            setActiveConversationId(remainingConvs[0]?.id || "");
+        if (files.length > 0) {
+            setImageAttachments(prev => [...prev, ...files]);
         }
-    };
-
-    const handleRenameConversation = (id: string, newTitle: string) => {
-        setConversations(prev =>
-            prev.map(conv => 
-                conv.id === id ? { ...conv, title: newTitle } : conv
-            )
-        );
-    };
-
-    // Stripe connection handler (API keys only)
-    const handleConnectStripe = () => {
-        if (!currentUser?.uid) {
-            setShowAuthModal(true);
-            return;
-        }
-        setShowApiKeySetup(true);
-    };
-
-    // Stripe disconnect handler
-    const handleDisconnectStripe = async () => {
-        if (!currentUser?.uid) return;
-
-        if (!confirm('Are you sure you want to disconnect your Stripe account? This will remove all stored API keys.')) {
-            return;
-        }
-
-        try {
-            console.log('🔌 [DISCONNECT] Disconnecting Stripe for user:', currentUser.uid);
-            
-            const response = await fetch(`http://localhost:3001/api/stripe/api-keys/${currentUser.uid}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                console.log('✅ [DISCONNECT] Successfully disconnected');
-                setStripeConnected(false);
-                setStripeAnalytics(null);
-                
-                // Show success message
-                const successMessage = {
-                    id: Date.now().toString(),
-                    content: '✅ Stripe account disconnected successfully. Your API keys have been removed from our system.',
-                    sender: 'ai' as const,
-                    timestamp: new Date(),
-                };
-                setMessages(prev => [...prev, successMessage]);
-            } else {
-                throw new Error('Failed to disconnect');
-            }
-        } catch (error: any) {
-            console.error('❌ [DISCONNECT] Error:', error);
-            
-            // Show error message
-            const errorMessage = {
-                id: Date.now().toString(),
-                content: `❌ Failed to disconnect Stripe account: ${error.message}`,
-                sender: 'ai' as const,
-                timestamp: new Date(),
-            };
-            setMessages(prev => [...prev, errorMessage]);
-        }
-    };
-
-    const checkStripeConnection = async (): Promise<any> => {
-        try {
-            if (!currentUser?.uid) {
-                console.log('🔍 [STRIPE] No current user, skipping connection check');
-                setStripeConnected(false);
-                setStripeAnalytics(null);
-                return null;
-            }
-
-            console.log('🔍 [STRIPE] Checking API key connection for user:', currentUser.uid);
-            
-            // Check for API key connection
-            try {
-                const apiKeyResponse = await fetch(`http://localhost:3001/api/stripe/api-keys/${currentUser.uid}`);
-                console.log('🔍 [STRIPE] API key response status:', apiKeyResponse.status);
-                
-                if (apiKeyResponse.ok) {
-                    console.log('🔍 [STRIPE] Found API key connection');
-                    setStripeConnected(true);
-            
-                    // Fetch analytics using API key method
-                    console.log('🔍 [STRIPE] Fetching analytics data...');
-                    const analyticsResponse = await fetch(`http://localhost:3001/api/stripe/analytics-apikey/${currentUser.uid}`);
-                    console.log('🔍 [STRIPE] Analytics response status:', analyticsResponse.status);
-                    
-                    if (analyticsResponse.ok) {
-                        const analyticsData = await analyticsResponse.json();
-                        console.log('🔍 [STRIPE] Analytics data received, keys:', Object.keys(analyticsData || {}));
-                        console.log('🔍 [STRIPE] Revenue data:', analyticsData?.revenue);
-                        setStripeAnalytics(analyticsData);
-                        return analyticsData;
-                    } else {
-                        console.log('❌ [STRIPE] Analytics fetch failed:', analyticsResponse.statusText);
-                        const errorText = await analyticsResponse.text();
-                        console.log('❌ [STRIPE] Error response:', errorText);
-                        return null;
-                    }
-                } else {
-                    console.log('🔍 [STRIPE] No API key connection found, status:', apiKeyResponse.status);
-                    setStripeConnected(false);
-                    setStripeAnalytics(null);
-                    return null;
-                }
-            } catch (err) {
-                console.log('🔍 [STRIPE] Error checking API key connection:', err);
-                setStripeConnected(false);
-                setStripeAnalytics(null);
-                return null;
-            }
-        } catch (error) {
-            console.error('❌ [STRIPE] Error checking connection:', error);
-            setStripeConnected(false);
-            setStripeAnalytics(null);
-            return null;
-                }
-            };
-
-    // Removed OAuth callback handling - using API keys only
-
-    // Auth state listener
-    useEffect(() => {
-        console.log('🔥 [CHAT] Setting up auth state listener');
-        const unsubscribe = onAuthStateChange((user) => {
-            console.log('🔥 [CHAT] Auth state changed, user:', user);
-            setCurrentUser(user);
-            if (user) {
-                console.log('🔥 [CHAT] User authenticated, checking Stripe connection');
-                // Add a small delay to ensure user is fully set
-                setTimeout(() => checkStripeConnection(), 100);
-            } else {
-                console.log('🔥 [CHAT] User not authenticated, clearing Stripe data');
-                setStripeConnected(false);
-                setStripeAnalytics(null);
-            }
-        });
-        
-        return unsubscribe;
-    }, []);
-
-    // Check connection status when user changes
-    useEffect(() => {
-        if (currentUser) {
-            checkStripeConnection();
-        }
-    }, [currentUser]);
-
-    // Debug keyboard shortcut removed
-
-    // Auto-scroll to bottom when new messages are added
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-
-    // Check if user has scrolled up
-    const handleScroll = () => {
-        if (chatContainerRef.current) {
-            const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
-            const isAtBottom = scrollTop + clientHeight >= scrollHeight - 10; // 10px threshold
-            setShowScrollButton(!isAtBottom && messages.length > 3);
-        }
-    };
-
-    useEffect(() => {
-        // Only auto-scroll after first user message (when we have more than 1 message)
-        if (messages.length > 1) {
-            scrollToBottom();
-        }
-    }, [messages, isGenerating]);
-
-    useEffect(() => {
-        const chatContainer = chatContainerRef.current;
-        // Only add scroll listener after first user message
-        if (chatContainer && messages.length > 1) {
-            chatContainer.addEventListener('scroll', handleScroll);
-            return () => chatContainer.removeEventListener('scroll', handleScroll);
-        }
-    }, [messages.length]);
-
-    // Generate response using Stripe data
-    const generateStripeDataResponse = (query: string, analytics: any): string => {
-        const lowerQuery = query.toLowerCase();
-        console.log('🔍 [TEMPLATE] Processing query:', lowerQuery);
-        console.log('🔍 [TEMPLATE] Analytics available:', !!analytics);
-        console.log('🔍 [TEMPLATE] Customer data:', analytics?.customers);
-        
-        if (!analytics) {
-            return "I don't have access to your Stripe data right now. Please make sure your Stripe connection is working properly.";
-        }
-
-        // MRR queries
-        if (lowerQuery.includes('mrr') || lowerQuery.includes('monthly recurring revenue')) {
-            const mrr = analytics.subscriptions?.mrr || 0;
-            const activeSubscriptions = analytics.subscriptions?.active || 0;
-            return `📊 **Your Monthly Recurring Revenue (MRR)**
-
-💰 **Current MRR:** $${mrr.toLocaleString()}
-📈 **Active Subscriptions:** ${activeSubscriptions}
-${mrr > 0 ? `💡 **Average Revenue per Subscription:** $${(mrr / Math.max(activeSubscriptions, 1)).toFixed(2)}` : ''}
-
-${mrr > 0 ? 'Great work on building recurring revenue! ' : 'It looks like you\'re just getting started with subscriptions. '}Would you like me to help you forecast future MRR growth or analyze your subscription trends?`;
-        }
-
-        // Revenue queries
-        if (lowerQuery.includes('revenue') || lowerQuery.includes('sales') || lowerQuery.includes('earnings')) {
-            const totalRevenue = analytics.revenue?.total || 0;
-            const monthlyRevenue = analytics.revenue?.monthly || 0;
-            const growthRate = analytics.revenue?.growth_rate || 0;
-            
-            return `💰 **Your Revenue Overview**
-
-📊 **Total Revenue:** $${totalRevenue.toLocaleString()}
-📈 **This Month:** $${monthlyRevenue.toLocaleString()}
-📊 **Growth Rate:** ${growthRate > 0 ? '+' : ''}${growthRate.toFixed(1)}%
-
-${growthRate > 0 ? '🚀 Excellent growth! ' : growthRate < 0 ? '📉 Revenue declined this month. ' : '📊 Revenue is stable. '}${monthlyRevenue > 0 ? 'Would you like me to forecast your revenue for the next quarter?' : 'Let me know if you need help analyzing your revenue trends!'}`;
-        }
-
-        // Customer queries - improved matching
-        if (lowerQuery.includes('customer') || lowerQuery.includes('client') || 
-            lowerQuery.includes('all time customer') || lowerQuery.includes('total customer') ||
-            (lowerQuery.includes('all') && lowerQuery.includes('time') && lowerQuery.includes('customer')) ||
-            lowerQuery.includes('how many customer')) {
-            console.log('🎯 [TEMPLATE] Matched customer query!');
-            const totalCustomers = analytics.customers?.total || 0;
-            const activeCustomers = analytics.customers?.active || 0;
-            const newCustomers = analytics.customers?.new_this_month || 0;
-            const ltv = analytics.customers?.lifetime_value || 0;
-            
-            return `👥 **Your Customer Analytics**
-
-📊 **Total Customers:** ${totalCustomers}
-✅ **Active Customers:** ${activeCustomers}
-🆕 **New This Month:** ${newCustomers}
-💎 **Average Customer LTV:** $${ltv.toLocaleString()}
-
-${newCustomers > 0 ? `🎉 You acquired ${newCustomers} new customers this month! ` : ''}${ltv > 0 ? `Your customers have an average lifetime value of $${ltv.toLocaleString()}. ` : ''}Would you like me to analyze customer retention or acquisition trends?`;
-        }
-
-        // Balance queries
-        if (lowerQuery.includes('balance') || lowerQuery.includes('available') || lowerQuery.includes('pending')) {
-            const available = analytics.balance?.available || 0;
-            const pending = analytics.balance?.pending || 0;
-            
-            return `💳 **Your Stripe Balance**
-
-✅ **Available:** $${available.toLocaleString()}
-⏳ **Pending:** $${pending.toLocaleString()}
-💰 **Total:** $${(available + pending).toLocaleString()}
-
-${pending > 0 ? `You have $${pending.toLocaleString()} in pending funds that will be available soon. ` : ''}${available > 0 ? 'Funds are ready for payout! ' : ''}Need help understanding your payout schedule?`;
-        }
-
-        // Subscription queries
-        if (lowerQuery.includes('subscription') || lowerQuery.includes('recurring')) {
-            const totalSubs = analytics.subscriptions?.total || 0;
-            const activeSubs = analytics.subscriptions?.active || 0;
-            const churnRate = analytics.subscriptions?.churn_rate || 0;
-            
-            return `🔄 **Your Subscription Metrics**
-
-📊 **Total Subscriptions:** ${totalSubs}
-✅ **Active Subscriptions:** ${activeSubs}
-📉 **Churn Rate:** ${churnRate.toFixed(1)}%
-
-${churnRate < 5 ? '🎉 Excellent retention! ' : churnRate > 10 ? '⚠️ High churn rate - ' : '📊 Moderate churn rate - '}${activeSubs > 0 ? 'Your subscription business is growing! ' : 'Ready to start building recurring revenue? '}Would you like strategies to reduce churn or increase subscriptions?`;
-        }
-
-        // Default response for Stripe queries
-        console.log('⚠️ [TEMPLATE] No specific template matched, using default response');
-        return `📊 **I can help analyze your Stripe data!**
-
-Here's what I can show you:
-• 💰 Revenue and growth trends
-• 👥 Customer analytics and LTV
-• 🔄 Subscription metrics and MRR
-• 💳 Account balance and payouts
-• 📈 Business forecasts and projections
-
-Try asking me about:
-- "What's my MRR?"
-- "Show me customer metrics"
-- "What's my revenue growth?"
-- "Analyze my subscription churn"
-
-What would you like to explore first?`;
     };
 
     return (
-        <div className="min-h-screen flex bg-white text-gray-900 relative overflow-hidden">
-            {/* Sidebar */}
-            <ChatSidebar
-                isCollapsed={isSidebarCollapsed}
-                onToggleCollapse={handleToggleSidebar}
-                conversations={conversations}
-                onNewChat={handleNewChat}
-                onSelectConversation={handleSelectConversation}
-                onDeleteConversation={handleDeleteConversation}
-                onRenameConversation={handleRenameConversation}
-                activeConversationId={activeConversationId}
-                currentUser={currentUser}
-                onSignOut={() => {
-                    setCurrentUser(null);
-                    setStripeConnected(false);
-                    setStripeAnalytics(null);
-                }}
-            />
+        <div className="min-h-screen flex bg-[#0E0E0F] text-white relative overflow-hidden">
+            {/* Left Sidebar */}
+            <div className="w-60 bg-[#151518] flex flex-col relative z-10 h-screen" style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}>
+                {/* Scrollable Content */}
+                <div className="flex-1 overflow-y-auto overflow-x-hidden">
+                    {/* Logo and Back - Aligned on grid */}
+                    <div className="px-6 pt-8 pb-6 flex items-center gap-2">
+                        <button className="text-[#A1A1AA] hover:text-white transition-colors w-9 h-9 flex items-center justify-center">
+                            <ChevronLeftIcon className="w-4 h-4" />
+                        </button>
+                        <h1 className="ds-text-title">fye.ai</h1>
+                    </div>
 
-            {/* Main Chat Area */}
-            <div 
-                className={cn(
-                "flex-1 flex flex-col p-6 relative",
-                messages.length === 1 
-                    ? "h-screen max-h-screen items-center justify-center" // Centered for welcome
-                        : "h-screen max-h-screen overflow-hidden", // Fixed height for chat
-                    isDragOver && "bg-blue-50 border-2 border-dashed border-blue-300"
-                )}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-            >
-                {/* Aurora Background */}
-                <div className="absolute inset-0 overflow-hidden">
-                    <div
-                        className="absolute -inset-[10px] opacity-50 will-change-transform pointer-events-none
-                        [--white-gradient:repeating-linear-gradient(100deg,var(--white)_0%,var(--white)_7%,var(--transparent)_10%,var(--transparent)_12%,var(--white)_16%)]
-                        [--aurora:repeating-linear-gradient(100deg,var(--blue-500)_10%,var(--indigo-300)_15%,var(--blue-300)_20%,var(--violet-200)_25%,var(--blue-400)_30%)]
-                        [background-image:var(--white-gradient),var(--aurora)]
-                        [background-size:300%,_200%]
-                        [background-position:50%_50%,50%_50%]
-                        filter blur-[10px] invert
-                        after:content-[''] after:absolute after:inset-0 after:[background-image:var(--white-gradient),var(--aurora)] 
-                        after:[background-size:200%,_100%] 
-                        after:animate-aurora after:[background-attachment:fixed] after:mix-blend-difference
-                        [mask-image:radial-gradient(ellipse_at_100%_0%,black_10%,var(--transparent)_70%)]"
-                    />
+                    {/* User Profile */}
+                    <div ref={profileDropdownRef} className="px-6 mb-8 relative">
+                        <div 
+                            className="flex items-center gap-3 cursor-pointer hover:bg-white/5 rounded-xl p-2 -m-2 transition-colors"
+                            onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                        >
+                            <div className="relative">
+                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
+                                    {currentUser?.photoURL ? (
+                                        <img src={currentUser.photoURL} alt="User" className="w-10 h-10 rounded-full" />
+                                    ) : (
+                                        <span className="ds-text-meta text-white">
+                                            {(currentUser?.displayName || 'I').charAt(0).toUpperCase()}
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="flex-1">
+                                <div className="ds-text-body text-white">irrepressiblearlet</div>
+                                <div className="ds-text-meta">50 credits</div>
+                            </div>
+                            <ChevronDownIcon className={cn(
+                                "w-4 h-4 text-[#A1A1AA] transition-transform",
+                                showProfileDropdown && "rotate-180"
+                            )} />
                 </div>
 
-                {/* Drag and Drop Overlay */}
+                        {/* Profile Dropdown */}
                 <AnimatePresence>
-                    {isDragOver && (
+                            {showProfileDropdown && (
                         <motion.div
-                            className="absolute inset-0 bg-blue-50 bg-opacity-90 flex items-center justify-center z-50 border-2 border-dashed border-blue-400 rounded-lg"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="absolute top-full left-6 right-6 mt-2 bg-[#1C1C20] rounded-[14px] overflow-hidden z-50"
+                                    style={{ 
+                                        border: '1px solid rgba(255,255,255,0.05)',
+                                        boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 6px 20px rgba(0,0,0,0.4)'
+                                    }}
+                                >
+                                    <button
+                                        onClick={() => setShowProfileDropdown(false)}
+                                        className="w-full px-4 py-3 flex items-center gap-2 hover:bg-white/5 transition-colors text-left"
+                                    >
+                                        <UserIcon className="w-4 h-4 text-[#A1A1AA]" />
+                                        <span className="ds-text-body">Profile</span>
+                                    </button>
+                                    <button
+                                        onClick={() => setShowProfileDropdown(false)}
+                                        className="w-full px-4 py-3 flex items-center gap-2 hover:bg-white/5 transition-colors text-left"
                         >
-                            <div className="text-center">
-                                <div className="text-4xl mb-2">📸</div>
-                                <div className="text-lg font-medium text-blue-700">Drop images here</div>
-                                <div className="text-sm text-blue-600">Images will be included in your message</div>
-                            </div>
+                                        <SettingsIcon className="w-4 h-4 text-[#A1A1AA]" />
+                                        <span className="ds-text-body">Account</span>
+                                    </button>
+                                    <button
+                                        onClick={() => setShowProfileDropdown(false)}
+                                        className="w-full px-4 py-3 flex items-center gap-2 hover:bg-white/5 transition-colors text-left"
+                                    >
+                                        <PaletteIcon className="w-4 h-4 text-[#A1A1AA]" />
+                                        <span className="ds-text-body">Theme</span>
+                                    </button>
+                                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }} />
+                                    <button
+                                        onClick={handleLogout}
+                                        className="w-full px-4 py-3 flex items-center gap-2 hover:bg-white/5 transition-colors text-left"
+                                    >
+                                        <LogOutIcon className="w-4 h-4 text-[#A1A1AA]" />
+                                        <span className="ds-text-body">Sign Out</span>
+                                    </button>
                         </motion.div>
                     )}
                 </AnimatePresence>
+                    </div>
                 
-                {/* Mobile Menu Button */}
-                <AnimatePresence>
-                    {isSidebarCollapsed && isMobile && (
-                        <motion.button
-                            onClick={handleToggleSidebar}
-                            className="fixed top-4 left-4 z-50 p-3 bg-white/95 backdrop-blur-sm rounded-xl shadow-lg border border-gray-200"
-                            initial={{ opacity: 0, scale: 0.8, x: -20 }}
-                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                            exit={{ opacity: 0, scale: 0.8, x: -20 }}
-                            whileTap={{ scale: 0.95 }}
-                            transition={{ duration: 0.2 }}
-                        >
-                            <MenuIcon className="w-5 h-5 text-gray-700" />
-                        </motion.button>
-                    )}
-                </AnimatePresence>
+                    {/* Navigation */}
+                    <nav className="px-3 pb-4">
+                        <NavItem icon={<HomeIcon className="w-[18px] h-[18px]" />} label="Home" />
+                        <NavItem icon={<SparklesIcon className="w-[18px] h-[18px]" />} label="Create" active />
+                        <NavItem icon={<Music2Icon className="w-[18px] h-[18px]" />} label="My Instrumentals" />
+                        <NavItem icon={<UsersIcon className="w-[18px] h-[18px]" />} label="Community" />
+                    </nav>
+                </div>
 
-
-                {/* Chat Content */}
-                <div className={cn(
-                    "w-full mx-auto relative flex flex-col",
-                    messages.length === 1 
-                        ? "max-w-2xl" // Smaller width for welcome screen
-                        : "max-w-4xl flex-1 min-h-0" // Full width for chat
-                )}>
-                    {/* Chat Messages */}
-                    <div 
-                        ref={chatContainerRef}
-                        className={cn(
-                            "space-y-4",
-                            messages.length === 1 
-                                ? "px-4 py-6" // No scroll for welcome
-                                : "flex-1 overflow-y-auto px-4 py-6 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent hover:scrollbar-thumb-gray-400" // Scrollable for chat
-                        )}
-                        style={{ scrollBehavior: 'smooth' }}
-                    >
-                        {messages.length === 1 ? (
-                            // Show welcome screen for first message only
-                            <motion.div 
-                                className="text-center space-y-8"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -20 }}
-                                transition={{ duration: 0.6, ease: "easeOut" }}
-                            >
-                                <div className="space-y-3">
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: 0.2, duration: 0.5 }}
-                                        className="inline-block"
-                                    >
-                                        <h1 className="text-3xl font-medium tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 pb-1">
-                                            How can I help today?
-                                        </h1>
-                                        <motion.div 
-                                            className="h-px bg-gradient-to-r from-transparent via-gray-300 to-transparent"
-                                            initial={{ width: 0, opacity: 0 }}
-                                            animate={{ width: "100%", opacity: 1 }}
-                                            transition={{ delay: 0.5, duration: 0.8 }}
-                                        />
-                                    </motion.div>
-                                    <motion.p 
-                                        className="text-sm text-gray-600"
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        transition={{ delay: 0.3 }}
-                                    >
-                                        Type a command or ask a question
-                                    </motion.p>
-                                </div>
-                            </motion.div>
-                        ) : (
-                            // Show chat messages
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ duration: 0.4 }}
-                            >
-                                {messages.map((message, index) => (
-                                    <motion.div
-                                        key={message.id}
-                                        className={cn(
-                                            "flex gap-3 max-w-3xl",
-                                            message.sender === 'user' ? "ml-auto flex-row-reverse" : "mr-auto"
-                                        )}
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: index * 0.1 }}
-                                    >
-                                        {/* Avatar */}
-                                        <div className={cn(
-                                            "w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0",
-                                            message.sender === 'user' 
-                                                ? "bg-[#533AFD] text-white" 
-                                                : "bg-gray-100 text-gray-700"
-                                        )}>
-                                            {message.sender === 'user' ? (
-                                                currentUser?.photoURL ? (
-                                                    <img src={currentUser.photoURL} alt="User" className="w-8 h-8 rounded-full" />
-                                                ) : (
-                                                    <span className="text-sm font-medium">
-                                                        {(currentUser?.displayName || currentUser?.email || 'U').charAt(0).toUpperCase()}
-                                                    </span>
-                                                )
-                                            ) : (
-                                                <span className="text-sm font-medium">AI</span>
-                                            )}
-                                        </div>
-                                        
-                                        {/* Message Content */}
-                                        <div className={cn(
-                                            "rounded-2xl px-4 py-3 max-w-lg",
-                                            message.sender === 'user'
-                                                ? "bg-[#533AFD] text-white"
-                                                : "bg-gray-100 text-gray-900"
-                                        )}>
-                                            {/* Images */}
-                                            {message.images && message.images.length > 0 && (
-                                                <div className="mb-2 flex flex-wrap gap-2">
-                                                    {message.images.map((imageUrl, index) => (
-                                                        <div key={index} className="relative group">
-                                                            <img
-                                                                src={imageUrl}
-                                                                alt={`Attachment ${index + 1}`}
-                                                                className="max-w-48 max-h-48 object-cover rounded-xl border border-opacity-20 border-white"
-                                                            />
-                                                            {/* Apple-style remove button - only show on hover and for user messages */}
-                                                            {message.sender === 'user' && (
-                                                                <button 
-                                                                    onClick={() => {
-                                                                        // Remove image from message (you'd implement this)
-                                                                        console.log('Remove image', index);
-                                                                    }}
-                                                                    className="absolute -top-2 -right-2 w-6 h-6 bg-black bg-opacity-70 backdrop-blur-sm text-white rounded-full flex items-center justify-center hover:bg-opacity-90 transition-all opacity-0 group-hover:opacity-100 shadow-lg border border-white border-opacity-20"
-                                                                    style={{ fontSize: '14px', lineHeight: '1' }}
-                                                                >
-                                                                    ×
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            {/* Text content */}
-                                            {message.content && (
-                                            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                                            )}
-                                            <p className={cn(
-                                                "text-xs mt-1 opacity-70",
-                                                message.sender === 'user' ? "text-white" : "text-gray-500"
-                                            )}>
-                                                {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                            </p>
-                                        </div>
-                                    </motion.div>
-                                ))}
-                                
-                                {/* Typing Indicator */}
-                                {isGenerating && (
-                                    <motion.div
-                                        className="flex gap-3 max-w-3xl mr-auto"
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                    >
-                                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                                            <span className="text-sm font-medium text-gray-700">AI</span>
-                                        </div>
-                                        <div className="bg-gray-100 rounded-2xl px-4 py-3">
-                                            <TypingDots />
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </motion.div>
-                        )}
-                        
-                        {/* Scroll anchor */}
-                        <div ref={messagesEndRef} />
+                {/* Fixed Bottom Section - Always Visible */}
+                <div className="flex-shrink-0 bg-[#151518]" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                    {/* Go Pro Section */}
+                    <div className="p-4 m-4 mb-4 mt-4 bg-gradient-to-br from-amber-600 to-orange-700 rounded-[14px]">
+                        <div className="ds-text-body font-medium mb-1">Go Pro</div>
+                        <div className="ds-text-meta text-white/90 mb-3">
+                            Unlock new features, more song credits, better models, and more!
+                        </div>
+                        <button className="w-full h-9 bg-white/20 hover:bg-white/30 rounded-[10px] ds-text-section transition-colors">
+                            Upgrade
+                        </button>
                     </div>
 
-                    {/* Scroll to bottom button - only show in chat mode */}
-                    <AnimatePresence>
-                        {showScrollButton && messages.length > 1 && (
-                            <motion.button
-                                onClick={scrollToBottom}
-                                className="absolute bottom-20 right-8 w-10 h-10 bg-white border border-gray-200 rounded-full shadow-lg flex items-center justify-center hover:bg-gray-50 transition-colors z-10"
-                                initial={{ opacity: 0, scale: 0.8 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.8 }}
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                            >
-                                <ArrowDownIcon className="w-4 h-4 text-gray-600" />
-                            </motion.button>
-                        )}
-                    </AnimatePresence>
+                    {/* Bottom Nav */}
+                    <div className="px-3 pb-4">
+                        <NavItem icon={<SettingsIcon className="w-[18px] h-[18px]" />} label="Labs" />
+                        <NavItem icon={<MoreHorizontalIcon className="w-[18px] h-[18px]" />} label="More" />
+                    </div>
+                </div>
+            </div>
 
-                    {/* Chat Input */}
-                    <div className={cn(
-                        messages.length === 1 
-                            ? "mt-12" // Position where buttons used to be
-                            : "flex-shrink-0 mt-4" // Fixed position for chat
-                    )}>
-                        <motion.div 
-                            className="relative backdrop-blur-2xl bg-white/80 rounded-2xl border border-gray-200 shadow-2xl"
-                            initial={{ scale: 0.98 }}
-                            animate={{ scale: 1 }}
-                            transition={{ delay: 0.1 }}
-                        >
+            {/* Main Content Area */}
+            <div className="flex-1 flex flex-col relative z-10">
+                {/* Center Content - Integrated Workspace */}
+                <div className="flex-1 flex flex-col overflow-y-auto bg-[#0E0E0F]">
+                    <div className="w-full h-full px-8 py-8">
+                        {/* Lyric Editor Panel */}
+                        <div className="ds-card p-6 mb-8">
+                            {/* Top Bar with Cover Art and Title */}
+                            <div className="flex items-center gap-4 mb-6 pb-6" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                {/* Cover Art */}
+                                <div className="w-20 h-20 overflow-hidden flex-shrink-0 bg-gradient-to-br from-purple-500 to-pink-500" style={{ borderRadius: '14px' }}>
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=200&h=200&fit=crop" 
+                                        alt="Song cover"
+                                        className="w-full h-full object-cover"
+                                    />
+                                        </div>
+                                
+                                <div className="flex-1 min-w-0">
+                                    <input
+                                        type="text"
+                                        placeholder="Deep Thought..."
+                                        className="ds-text-title bg-transparent border-none outline-none placeholder:text-white/40 w-full"
+                                        defaultValue="Deep Thought..."
+                                    />
+                                    <div className="ds-text-meta mt-1">Aug 5, 2025</div>
+                                        </div>
+                                
+                                <div className="flex items-center gap-2">
+                                    <button className="ds-button flex items-center gap-2">
+                                        <span className="text-base">👁</span>
+                                        Show Rhymes
+                                    </button>
+                                    <button className="ds-button flex items-center gap-2">
+                                        <Music2Icon className="w-4 h-4" />
+                                        2 Syllables
+                                    </button>
+                                </div>
+                    </div>
 
-                        <div className="p-4">
-                            <Textarea
+                            {/* Lyric Writing Area */}
+                            <div className="mb-6">
+                                <textarea
                                 ref={textareaRef}
                                 value={value}
                                 onChange={(e) => {
                                     setValue(e.target.value);
                                     adjustHeight();
                                 }}
-                                onKeyDown={handleKeyDown}
-                                onFocus={() => setInputFocused(true)}
-                                onBlur={() => setInputFocused(false)}
-                                placeholder="Ask ChatMRR a question..."
-                                containerClassName="w-full"
-                                className={cn(
-                                    "w-full px-4 py-3",
-                                    "resize-none",
-                                    "bg-transparent",
-                                    "border-none",
-                                    "text-gray-900 text-sm",
-                                    "focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0",
-                                    "placeholder:text-gray-400",
-                                    "min-h-[60px]"
-                                )}
-                                style={{
-                                    overflow: "hidden",
-                                }}
-                                showRing={false}
+                                    placeholder="Yeah living life&#10;Friend stab me in the back like a knife&#10;change of life is what I need to do&#10;So true"
+                                    className="w-full bg-[#0E0E0F] px-4 py-3 ds-text-body text-white/90 placeholder:text-white/20 focus:outline-none resize-none leading-relaxed min-h-[180px] font-mono transition-colors"
+                                    style={{ 
+                                        border: '1px solid rgba(255,255,255,0.05)',
+                                        borderRadius: '8px'
+                                    }}
+                                    rows={7}
                             />
                         </div>
 
-                        <AnimatePresence>
-                            {attachments.length > 0 && (
-                                <motion.div 
-                                    className="px-4 pb-3 flex gap-2 flex-wrap"
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: "auto" }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                >
-                                    {attachments.map((file, index) => (
-                                        <motion.div
-                                            key={index}
-                                            className="flex items-center gap-2 text-xs bg-gray-100 py-1.5 px-3 rounded-lg text-gray-700"
-                                            initial={{ opacity: 0, scale: 0.9 }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            exit={{ opacity: 0, scale: 0.9 }}
-                                        >
-                                            <span>{file}</span>
+                            {/* Word Suggestions */}
+                            <div className="flex items-center gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent pb-1">
+                                {['skew', 'through', 'guru', 'overview', 'retinue', 'new', 'renew', 'imbue', 'pursue'].map((word) => (
                                             <button 
-                                                onClick={() => removeAttachment(index)}
-                                                className="text-gray-500 hover:text-gray-700 transition-colors"
+                                        key={word}
+                                        className="ds-button whitespace-nowrap"
                                             >
-                                                <XIcon className="w-3 h-3" />
+                                        {word}
                                             </button>
-                                        </motion.div>
-                                    ))}
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                                ))}
+                            </div>
+                        </div>
 
-                        <AnimatePresence>
-                            {imageAttachments.length > 0 && (
-                                <motion.div 
-                                    className="px-4 pb-3 flex gap-2 flex-wrap"
-                                    initial={{ opacity: 0, height: 0 }}
-                                    animate={{ opacity: 1, height: "auto" }}
-                                    exit={{ opacity: 0, height: 0 }}
-                                >
-                                    {imageAttachments.map((file, index) => (
-                                        <motion.div
-                                            key={index}
-                                            className="relative group"
-                                            initial={{ opacity: 0, scale: 0.9 }}
-                                            animate={{ opacity: 1, scale: 1 }}
-                                            exit={{ opacity: 0, scale: 0.9 }}
-                                        >
-                                            <img
-                                                src={URL.createObjectURL(file)}
-                                                alt={file.name}
-                                                className="w-16 h-16 object-cover rounded-xl border border-gray-200"
-                                            />
-                                            <button 
-                                                onClick={() => removeImageAttachment(index)}
-                                                className="absolute -top-2 -right-2 w-6 h-6 bg-black bg-opacity-70 text-white rounded-full flex items-center justify-center hover:bg-opacity-90 transition-all opacity-0 group-hover:opacity-100 shadow-lg border border-white border-opacity-30"
-                                                style={{ fontSize: '14px', lineHeight: '1' }}
-                                            >
-                                                ×
+                        {/* Instrumental Player Panel */}
+                        <div className="ds-card p-6">
+                            <div className="flex items-center justify-between mb-6">
+                                <div className="ds-text-section">Audio Track</div>
+                                <div className="flex items-center gap-3">
+                                    <button className="ds-text-meta text-white/40 hover:text-white/60 transition-colors">
+                                        Hide Player
                                             </button>
-                                            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 rounded-b-xl truncate">
-                                                {file.name}
+                                    <button className="ds-text-meta text-white/40 hover:text-white/60 transition-colors">
+                                        Remove
+                                    </button>
                                             </div>
-                                        </motion.div>
-                                    ))}
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                            </div>
 
-                        <div className="p-4 border-t border-gray-200 flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                                <motion.div
-                                    onClick={() => {
-                                        const input = document.createElement('input');
-                                        input.type = 'file';
-                                        input.accept = 'image/*';
-                                        input.multiple = true;
-                                        input.onchange = (e) => {
-                                            const files = Array.from((e.target as HTMLInputElement).files || []);
-                                            if (files.length > 0) {
-                                                setImageAttachments(prev => [...prev, ...files]);
-                                            }
-                                        };
-                                        input.click();
-                                    }}
-                                    whileHover={{ scale: 1.1 }}
-                                    whileTap={{ scale: 0.95 }}
-                                    className="text-gray-600 hover:text-gray-800 transition-colors cursor-pointer"
-                                    title="Upload Images"
-                                >
-                                    <CameraIcon className="w-4 h-4" />
-                                </motion.div>
+                            {/* Audio Player */}
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-9 h-9 bg-white/5 flex items-center justify-center" style={{ borderRadius: '8px' }}>
+                                    <Music2Icon className="w-4 h-4 text-white/50" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="ds-text-body text-white/90 truncate font-medium">Better Mornings.mp3</div>
+                                    <div className="ds-text-meta">1:14 / 3:08</div>
+                                </div>
+                                <button className="w-9 h-9 bg-white/10 hover:bg-white/15 flex items-center justify-center transition-colors" style={{ borderRadius: '8px' }}>
+                                    <div className="w-0 h-0 border-l-[7px] border-l-white border-y-[5px] border-y-transparent ml-0.5"></div>
+                                </button>
                             </div>
                             
+                            {/* Progress Bar */}
+                            <div className="relative h-1 bg-white/5 rounded-full mb-6">
+                                <div className="absolute left-0 top-0 h-full w-[40%] bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"></div>
+                            </div>
+
+                            {/* Loop Controls */}
                             <div className="flex items-center gap-3">
-                                {stripeConnected ? (
-                                    // Show as grey text when connected (clickable for settings)
-                                    <button
-                                    type="button"
-                                    onClick={() => setShowApiKeySetup(!showApiKeySetup)}
-                                        className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors cursor-pointer"
-                                        title="Click to manage Stripe connection"
-                                >
-                                        <img src="/stripe.svg" alt="Stripe" className="w-5 h-5 opacity-60" />
-                                        <span>Stripe Connected 🔒</span>
+                                <div>
+                                    <div className="text-[10px] text-white/30 mb-2 uppercase tracking-wide font-medium">Start</div>
+                                    <div className="ds-button">1:06</div>
+                                </div>
+                                <div>
+                                    <div className="text-[10px] text-white/30 mb-2 uppercase tracking-wide font-medium">End</div>
+                                    <div className="ds-button">1:16</div>
+                                </div>
+                                <div>
+                                    <div className="text-[10px] text-white/30 mb-2 uppercase tracking-wide font-medium">Loop</div>
+                                    <button className="ds-button-primary px-4">
+                                        STOP LOOP
                                     </button>
-                                ) : (
-                                    // Show as clickable button when not connected
-                                        <motion.button
-                                            type="button"
-                                        onClick={() => setShowApiKeySetup(!showApiKeySetup)}
-                                            whileHover={{ scale: 1.01 }}
-                                            whileTap={{ scale: 0.98 }}
-                                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-[#533AFD] text-white"
-                                        >
-                                        <img src="/stripe.svg" alt="Stripe" className="w-5 h-5" />
-                                        <span>Connect Stripe</span>
-                                        </motion.button>
-                                )}
-                                
-                                {/* OTP Dialog */}
-                                <OTPDialog />
-                                
-                                
-                                <motion.button
-                                type="button"
-                                onClick={handleSendMessage}
-                                whileHover={{ scale: 1.01 }}
-                                whileTap={{ scale: 0.98 }}
-                                disabled={isTyping || (!value.trim() && imageAttachments.length === 0)}
-                                className={cn(
-                                    "px-4 py-2 rounded-lg text-sm font-medium transition-all",
-                                    "flex items-center gap-2",
-                                    (value.trim() || imageAttachments.length > 0)
-                                        ? "bg-gray-900 text-white shadow-lg shadow-gray-900/10"
-                                        : "bg-gray-100 text-gray-400"
-                                )}
-                            >
-                                {isTyping ? (
-                                    <LoaderIcon className="w-4 h-4 animate-[spin_2s_linear_infinite]" />
-                                ) : (
-                                    <SendIcon className="w-4 h-4" />
-                                )}
-                                <span>Send</span>
-                            </motion.button>
+                                </div>
                             </div>
                         </div>
-                        </motion.div>
-                    </div>
-                </div> {/* End Chat Content */}
 
-
-            </div>
-
-            {/* Auth Modal */}
-            <AuthModal
-                isOpen={showAuthModal}
-                onClose={() => setShowAuthModal(false)}
-                onSuccess={(user) => {
-                    setCurrentUser(user);
-                    setShowAuthModal(false);
-                }}
-            />
-
-            {/* API Key Setup Modal */}
-            {showApiKeySetup && (
-                <div 
-                    className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-                                onClick={() => setShowApiKeySetup(false)}
-                            >
-                    <div onClick={(e) => e.stopPropagation()}>
-                            <StripeApiKeySetup
-                                currentUser={currentUser}
-                                onConnectionChange={(connected) => {
-                                    if (connected) {
-                                        setShowApiKeySetup(false);
-                                        checkStripeConnection();
-                                    }
-                                }}
-                            />
+                        {/* Generate/Create Button - Removed since now integrated into writing flow */}
                     </div>
                 </div>
+            </div>
+
+            {/* Right Sidebar - Workspace Items (50% of screen by default) */}
+            <div 
+                className="bg-[#0E0E0F] overflow-y-auto relative flex-shrink-0"
+                style={{ 
+                    width: `${rightSidebarWidth}px`,
+                    borderLeft: '1px solid rgba(255,255,255,0.05)'
+                }}
+            >
+                {/* Resize Handle */}
+                <div
+                    className="absolute left-0 top-0 bottom-0 w-1 hover:w-1.5 cursor-ew-resize group z-50"
+                    onMouseDown={() => setIsResizing(true)}
+                >
+                    <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors" />
+                            </div>
+                <div className="pt-6 pb-6 px-6 pl-10">
+                    {/* Header */}
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-2 flex-1">
+                            <SearchIcon className="w-4 h-4 text-white/40" />
+                            <input
+                                type="text"
+                                placeholder="Search"
+                                className="bg-transparent border-none outline-none ds-text-body text-white placeholder:text-white/40 flex-1"
+                            />
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <button className="ds-text-section text-white/60 hover:text-white transition-colors">
+                                Filters (3)
+                            </button>
+                            <button className="ds-text-section text-white/60 hover:text-white transition-colors">
+                                New
+                            </button>
+                    </div>
+                    </div>
+
+                    {/* Workspace Items - 8px spacing grid */}
+                    <div className="space-y-8">
+                        {workspaceItems.map((item) => (
+                            <WorkspaceCard key={item.id} item={item} />
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Modals */}
+            <AnimatePresence>
+            {showApiKeySetup && (
+                <div 
+                    className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+                    onClick={() => setShowApiKeySetup(false)}
+                >
+                    <div onClick={(e) => e.stopPropagation()}>
+                        <StripeApiKeySetup
+                            currentUser={currentUser}
+                            onConnectionChange={(connected: boolean) => {
+                                setStripeConnected(connected);
+                                if (connected) {
+                                    setShowApiKeySetup(false);
+                                }
+                            }}
+                        />
+                    </div>
+                </div>
+                )}
+            </AnimatePresence>
+            
+            {showAuthModal && (
+                <AuthModal
+                    isOpen={showAuthModal}
+                    onClose={() => setShowAuthModal(false)}
+                />
             )}
 
-            
-            {/* Payment Debug Component */}
             <StripePaymentDebug />
         </div>
     );
 }
 
-function TypingDots() {
+function NavItem({ icon, label, active, extra }: { 
+    icon: React.ReactNode; 
+    label: string; 
+    active?: boolean;
+    extra?: React.ReactNode;
+}) {
     return (
-        <div className="flex items-center ml-1">
-            {[1, 2, 3].map((dot) => (
-                <motion.div
-                    key={dot}
-                    className="w-1.5 h-1.5 bg-gray-700 rounded-full mx-0.5"
-                    initial={{ opacity: 0.3 }}
-                    animate={{ 
-                        opacity: [0.3, 0.9, 0.3],
-                        scale: [0.85, 1.1, 0.85]
-                    }}
-                    transition={{
-                        duration: 1.2,
-                        repeat: Infinity,
-                        delay: dot * 0.15,
-                        ease: "easeInOut",
-                    }}
-                    style={{
-                        boxShadow: "0 0 4px rgba(75, 85, 99, 0.3)"
-                    }}
-                />
-            ))}
-        </div>
+        <button
+            className={cn(
+                "w-full flex items-center gap-2 px-3 transition-colors mb-1",
+                active 
+                    ? "bg-white/10 text-white" 
+                    : "text-white/60 hover:text-white hover:bg-white/5"
+            )}
+            style={{ 
+                height: '40px',
+                borderRadius: '10px'
+            }}
+        >
+            {icon}
+            <span className="ds-text-body flex-1 text-left">{label}</span>
+            {extra}
+        </button>
     );
 }
 
-interface ActionButtonProps {
-    icon: React.ReactNode;
-    label: string;
-}
+function WorkspaceCard({ item }: { item: WorkspaceItem }) {
+    const [containerRef, setContainerRef] = React.useState<HTMLDivElement | null>(null);
+    const [isWide, setIsWide] = React.useState(false);
 
-function ActionButton({ icon, label }: ActionButtonProps) {
-    const [isHovered, setIsHovered] = useState(false);
+    React.useEffect(() => {
+        if (!containerRef) return;
+
+        const observer = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+                setIsWide(entry.contentRect.width > 450);
+            }
+        });
+
+        observer.observe(containerRef);
+        return () => observer.disconnect();
+    }, [containerRef]);
+
+    // Generate a sample image based on the item ID
+    const getSampleImage = (id: string) => {
+        const images = [
+            'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=160&h=240&fit=crop',
+            'https://images.unsplash.com/photo-1415886541506-6efc5e4b1786?w=160&h=240&fit=crop',
+        ];
+        return images[parseInt(id) - 1] || images[0];
+    };
     
     return (
-        <motion.button
-            type="button"
-            whileHover={{ scale: 1.05, y: -2 }}
-            whileTap={{ scale: 0.97 }}
-            onHoverStart={() => setIsHovered(true)}
-            onHoverEnd={() => setIsHovered(false)}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-full border border-gray-300 text-gray-600 hover:text-gray-900 transition-all relative overflow-hidden group"
-        >
-            <div className="relative z-10 flex items-center gap-2">
-                {icon}
-                <span className="text-xs relative z-10">{label}</span>
+        <div ref={setContainerRef} className="relative flex gap-3 cursor-pointer group">
+            {/* Pink Status Dot - Aligned on grid */}
+            <div className="absolute -left-6 top-3">
+                <div className="w-2 h-2 bg-[#EC4899] rounded-full"></div>
             </div>
             
-            <AnimatePresence>
-                {isHovered && (
-                    <motion.div 
-                        className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-indigo-500/10"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                    />
+            {/* Thumbnail - 14px radius for cards */}
+            <div className="relative flex-shrink-0">
+                <div 
+                    className="w-[100px] h-[100px] bg-[#1C1C20] relative overflow-hidden" 
+                    style={{ 
+                        borderRadius: '14px',
+                        boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 6px 20px rgba(0,0,0,0.4)'
+                    }}
+                >
+                    {item.thumbnail ? (
+                        <img 
+                            src={getSampleImage(item.id)} 
+                            alt={item.title}
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-purple-900/40 to-pink-900/40 flex items-center justify-center">
+                            <Music2Icon className="w-8 h-8 text-white/20" />
+                        </div>
                 )}
-            </AnimatePresence>
-            
-            <motion.span 
-                className="absolute bottom-0 left-0 w-full h-0.5 bg-gradient-to-r from-blue-500 to-indigo-500"
-                initial={{ width: 0 }}
-                whileHover={{ width: "100%" }}
-                transition={{ duration: 0.3 }}
-            />
-        </motion.button>
+                </div>
+            </div>
+
+            {/* Content - Responsive Layout */}
+            <div className="flex-1 min-w-0 flex flex-col py-0.5">
+                <div className="mb-2">
+                    <h3 className={cn(
+                        "ds-text-body font-semibold text-white leading-tight mb-1",
+                        isWide ? "line-clamp-2" : "truncate"
+                    )}>{item.title}</h3>
+                    {/* Version Badge - Only show for non-preview items */}
+                    {!item.isPreview && (
+                        <span 
+                            className="inline-block px-3 py-1 bg-[#1C1C20] text-white/60 ds-text-meta font-medium"
+                            style={{ 
+                                borderRadius: '10px',
+                                border: '1px solid rgba(255,255,255,0.05)'
+                            }}
+                        >
+                            {item.version}
+                        </span>
+                    )}
+                </div>
+                
+                <p className={cn(
+                    "ds-text-meta text-white/50 leading-snug mb-2",
+                    isWide ? "line-clamp-3" : "line-clamp-2"
+                )}>{item.description}</p>
+                
+                {/* Upgrade Button - On its own row at bottom (for preview items) */}
+                {item.isPreview && (
+                    <button 
+                        className="self-start px-4 bg-white text-black ds-text-meta font-semibold hover:bg-white/90 transition-colors whitespace-nowrap"
+                        style={{ 
+                            height: '36px',
+                            borderRadius: '10px'
+                        }}
+                    >
+                        Upgrade for full song
+                    </button>
+                )}
+            </div>
+        </div>
     );
-}
-
-const rippleKeyframes = `
-@keyframes ripple {
-  0% { transform: scale(0.5); opacity: 0.6; }
-  100% { transform: scale(2); opacity: 0; }
-}
-`;
-
-if (typeof document !== 'undefined') {
-    const style = document.createElement('style');
-    style.innerHTML = rippleKeyframes;
-    document.head.appendChild(style);
 }

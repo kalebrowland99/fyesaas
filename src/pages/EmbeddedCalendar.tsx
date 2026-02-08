@@ -86,7 +86,7 @@ const EmbeddedCalendar: React.FC = () => {
       <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50">
         <div className="text-red-500 mb-4">{error}</div>
         <button
-          onClick={() => navigate("/chat")}
+          onClick={() => navigate("/create")}
           className="text-blue-600 hover:text-blue-700"
         >
           Return to Chat
@@ -101,7 +101,7 @@ const EmbeddedCalendar: React.FC = () => {
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-medium">Google Calendar</h1>
           <button
-            onClick={() => navigate("/chat")}
+            onClick={() => navigate("/create")}
             className="text-gray-600 hover:text-gray-900"
           >
             Back to Chat

@@ -27,16 +27,16 @@ const Home = () => {
         const debugMode = localStorage.getItem('chatmrr_debug_mode') === 'true';
         
         if (debugMode) {
-          navigate('/chat', { replace: true });
+          navigate('/create', { replace: true });
           return;
         }
         
         const user = getCurrentUser();
         
         if (user) {
-          // User is authenticated, redirect to chat
-          console.log("User is authenticated, redirecting to chat");
-          navigate('/chat', { replace: true });
+          // User is authenticated, redirect to create
+          console.log("User is authenticated, redirecting to create");
+          navigate('/create', { replace: true });
         } else {
           // User is not authenticated, redirect to landing page (App.tsx)
           console.log("User is not authenticated, redirecting to landing");

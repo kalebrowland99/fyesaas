@@ -61,8 +61,8 @@ const AppRoot = () => {
             {/* Main landing page for non-authenticated users */}
             <Route path="/landing" element={<App />} />
             
-            {/* Chat interface - Protected route */}
-            <Route path="/chat" element={<ProtectedChat />} />
+            {/* Create interface - Protected route */}
+            <Route path="/create" element={<ProtectedChat />} />
 
             {/* Legal Pages */}
             <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -210,7 +210,7 @@ const AppRoot = () => {
 
             {/* Special route for Stripe checkout completion */}
             <Route
-              path="/chat/checkout_completed=true"
+              path="/create/checkout_completed=true"
               element={<ProtectedChat />}
             />
 
