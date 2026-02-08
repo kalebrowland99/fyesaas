@@ -1,0 +1,150 @@
+/* Modern SurveyJS Theme */
+.sv-root-modern {
+  --primary-color: #3B82F6;
+  --primary-hover-color: #2563EB;
+  --primary-text-color: #fff;
+  --secondary-color: #f5f5f5;
+  --secondary-text-color: #666;
+  
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+.sv-root-modern .sv-container-modern {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.sv-root-modern .sv-title {
+  font-weight: 700;
+  font-size: 1.5em;
+  color: #111;
+  margin-bottom: 1em;
+}
+
+.sv-root-modern .sv-description {
+  font-size: 1em;
+  color: #444;
+  margin-bottom: 2em;
+}
+
+.sv-root-modern .sv-question__title {
+  font-weight: 600;
+  color: #222;
+  margin-bottom: 0.5em;
+}
+
+.sv-root-modern .sv-question__required-text {
+  color: #ef4444;
+}
+
+.sv-root-modern .sv-text {
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  padding: 10px 14px;
+  transition: all 0.2s ease;
+  color: #333;
+}
+
+.sv-root-modern .sv-text:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+  outline: none;
+}
+
+.sv-root-modern .sv-btn {
+  background-color: var(--primary-color);
+  color: var(--primary-text-color);
+  border: none;
+  border-radius: 6px;
+  padding: 10px 18px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.sv-root-modern .sv-btn:hover, 
+.sv-root-modern .sv-btn:focus {
+  background-color: var(--primary-hover-color);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.sv-root-modern .sv-footer {
+  margin-top: 2em;
+}
+
+.sv-root-modern .sv-checkbox__control,
+.sv-root-modern .sv-radio__control {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #d1d5db;
+  margin-right: 8px;
+  position: relative;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.sv-root-modern .sv-checkbox__control {
+  border-radius: 4px;
+}
+
+.sv-root-modern .sv-radio__control {
+  border-radius: 50%;
+}
+
+.sv-root-modern .sv-checkbox__control:checked,
+.sv-root-modern .sv-radio__control:checked {
+  border-color: var(--primary-color);
+  background-color: var(--primary-color);
+}
+
+.sv-root-modern .sv-checkbox__control:checked::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -60%) rotate(45deg);
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid white;
+  border-bottom: 2px solid white;
+}
+
+.sv-root-modern .sv-radio__control:checked::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: white;
+}
+
+.sv-root-modern .sv-row {
+  margin-bottom: 1.5em;
+}
+
+.sv-root-modern .sv-completedpage {
+  text-align: center;
+  padding: 2em;
+}
+
+.sv-root-modern .sv-completedpage h3 {
+  font-size: 1.5em;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 1em;
+}
+
+.sv-root-modern .sv-completedpage p {
+  font-size: 1em;
+  color: #666;
+}
+
+.sv-root-modern .sv-question__erbox {
+  color: #ef4444;
+  margin-top: 0.5em;
+  font-size: 0.875em;
+} 

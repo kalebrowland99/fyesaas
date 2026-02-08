@@ -1,0 +1,903 @@
+:root {
+  --sjs-primary-backcolor: #000 !important;   /* Button background, etc. */
+  --sjs-primary-backcolor-light: #222 !important;
+  --sjs-primary-backcolor-dark: #000 !important;
+  --sjs-primary-forecolor: #fff !important;   /* Button text */
+  --sjs-header-backcolor: #fff !important;    /* Header background */
+  --sjs-header-forecolor: #000 !important;    /* Header text */
+  --sjs-border-default: #000 !important;      /* Borders, lines */
+  --surveyjs-green: rgb(25, 179, 148);
+  --surveyjs-green-hex: #19b394;
+  
+  /* Our replacement colors */
+  --our-dark: #333;
+  --our-grey: #555;
+  --our-light-grey: #777;
+}
+
+.svc-tab-designer, .svc-creator, .svc-creator__content, .svc-creator__tab-content {
+  background: #fff !important;
+}
+
+.sv-svg-icon, .sv-svg-icon use, .svc-side-bar .sv-svg-icon, .svc-side-bar .sv-svg-icon use {
+  stroke: #000 !important;
+  color: #000 !important;
+  fill: #000 !important;
+}
+
+.surveyjs-theme-black button svg,
+.surveyjs-theme-black button svg * {
+  stroke: #000 !important;
+  color: #000 !important;
+  fill: #000 !important;
+}
+
+/* Hide Survey.js license notice */
+div:has(> span[style*="background-color: rgb(25, 179, 148)"]),
+div[style*="background-color: rgb(25, 179, 148)"],
+.sd-root-modern > div[style*="background-color"],
+.sv-root-modern > div[style*="background-color"],
+.svc-creator__banner,
+div[data-license-message="true"],
+.sv-components-column > div[style*="background-color"],
+.svc-creator-container > div[style*="background-color"] {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  z-index: -1 !important;
+}
+
+/* Override SurveyJS default colors to use black/grey instead of green */
+
+/* Set CSS variables for the entire theme - fixing all green colors */
+.surveyjs-theme-black {
+  --sjs-general-backcolor: #fff;
+  --sjs-general-forecolor: #161616;
+  
+  /* Primary color (was green, now black/grey) */
+  --sjs-primary-backcolor: #333;
+  --sjs-primary-forecolor: #fff;
+  --sjs-primary-backcolor-light: #555;
+  --sjs-primary-backcolor-dark: #222;
+  --sjs-primary-forecolor-light: #f5f5f5;
+  
+  /* Secondary colors (selected state) */
+  --sjs-secondary-backcolor: #555;
+  --sjs-secondary-backcolor-light: #777;
+  --sjs-secondary-backcolor-semi-light: #666;
+  --sjs-secondary-forecolor: #fff;
+  --sjs-secondary-forecolor-light: #f5f5f5;
+  
+  /* Border color */
+  --sjs-border-color: #d6d6d6;
+  --sjs-border-light: #eaeaea;
+  
+  /* Hover states */
+  --sjs-shadow-small: 0px 0px 0px 2px rgba(51, 51, 51, 0.4);
+  --sjs-shadow-medium: 0px 0px 0px 2px rgba(51, 51, 51, 0.6);
+  --sjs-shadow-large: 0px 8px 16px 0px rgba(51, 51, 51, 0.1);
+  --sjs-shadow-inner: inset 0px 0px 0px 2px rgba(51, 51, 51, 0.1);
+  
+  /* Designer specific */
+  --sjs-designer-backcolor: rgba(0, 0, 0, 0.05);
+  --sjs-designer-panel-backcolor: #f7f7f7;
+  
+  /* Editor */
+  --sjs-editorpanel-backcolor: #f7f7f7;
+  --sjs-editorpanel-hovercolor: #ededed;
+  
+  /* Question color */
+  --sjs-question-background: #fff;
+  
+  /* Base colors for the entire survey */
+  --primary-color: #333 !important;
+  --primary-hover-color: #555 !important;
+  --primary-text-color: #fff !important;
+  --secondary-color: #666 !important;
+  --secondary-text-color: #fff !important;
+}
+
+/* Complete reset for any remaining green colors (#19b394, rgb(25, 179, 148)) */
+.surveyjs-theme-black .sv-root-modern [style*="rgb(25, 179, 148)"],
+.surveyjs-theme-black .sv-root-modern [style*="#19b394"],
+.surveyjs-theme-black .svc-creator [style*="rgb(25, 179, 148)"],
+.surveyjs-theme-black .svc-creator [style*="#19b394"] {
+  background-color: #333 !important;
+  border-color: #333 !important;
+  color: #fff !important;
+}
+
+/* Clear out double borders */
+.surveyjs-theme-black .svc-question__content--selected,
+.surveyjs-theme-black .svc-page__content--selected,
+.surveyjs-theme-black .svc-panel__content--selected,
+.surveyjs-theme-black .svc-row__content--selected {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 1px solid #333 !important;
+}
+
+.surveyjs-theme-black .svc-question__content--hovered,
+.surveyjs-theme-black .svc-page__content--hovered,
+.surveyjs-theme-black .svc-panel__content--hovered,
+.surveyjs-theme-black .svc-row__content--hovered {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 1px dashed #555 !important;
+}
+
+/* General theme overrides */
+.surveyjs-theme-black .sv-item__control-label,
+.surveyjs-theme-black .sv-selectbase__column {
+  color: #333;
+}
+
+/* Change hover and selection colors from green to black/grey */
+.surveyjs-theme-black .sv-root-modern .sv-btn--action,
+.surveyjs-theme-black .sv-root-modern .sv-btn--navigation,
+.surveyjs-theme-black .sv-root-modern .sv-action-bar-item--active {
+  background-color: #333 !important;
+  border-color: #333 !important;
+}
+
+/* Change hover state colors */
+.surveyjs-theme-black .sv-root-modern .sv-btn:hover,
+.surveyjs-theme-black .sv-root-modern .sv-btn:focus,
+.surveyjs-theme-black .sv-root-modern .sv-btn:active {
+  background-color: #555 !important;
+}
+
+/* Survey items hover state */
+.surveyjs-theme-black .sv-root-modern .sv-item--hover,
+.surveyjs-theme-black .sv-root-modern .sv-item:hover {
+  background-color: #f0f0f0 !important;
+  border-color: #888 !important;
+}
+
+/* SVG fills for icons - including active states */
+.surveyjs-theme-black .sv-svg-icon,
+.surveyjs-theme-black button svg,
+.surveyjs-theme-black button svg path,
+.surveyjs-theme-black button svg rect,
+.surveyjs-theme-black button svg circle,
+.surveyjs-theme-black button svg g,
+.surveyjs-theme-black .sv-svg-icon use,
+.surveyjs-theme-black .svc-side-bar .sv-svg-icon,
+.surveyjs-theme-black .svc-side-bar .sv-svg-icon use {
+  fill: #333 !important;
+  color: #333 !important;
+  stroke: #333 !important;
+}
+
+/* Editor items hover/selection - fix double borders */
+.surveyjs-theme-black .svc-page .svc-hovered,
+.surveyjs-theme-black .sv-root-modern .svc-hovered,
+.surveyjs-theme-black .sv-root-modern .svc-question__content--hovered {
+  background-color: rgba(170, 170, 170, 0.3) !important;
+  border: 1px dashed #555 !important;
+  outline: none !important;
+}
+
+.surveyjs-theme-black .svc-page .svc-selected,
+.surveyjs-theme-black .sv-root-modern .svc-selected,
+.surveyjs-theme-black .sv-root-modern .svc-question__content--selected {
+  background-color: rgba(200, 200, 200, 0.3) !important;
+  border: 1px solid #333 !important;
+  outline: none !important;
+}
+
+/* Change the green focus/selection color - active states */
+.surveyjs-theme-black .sv-root-modern .sv-item__svg:hover,
+.surveyjs-theme-black .sv-root-modern .sv-checkbox__svg:hover,
+.surveyjs-theme-black .sv-root-modern .sv-radio__svg:hover,
+.surveyjs-theme-black .sv-root-modern .sv-item__svg:focus,
+.surveyjs-theme-black .sv-root-modern .sv-checkbox__svg:focus,
+.surveyjs-theme-black .sv-root-modern .sv-radio__svg:focus,
+.surveyjs-theme-black .sv-root-modern .sv-item__svg:active,
+.surveyjs-theme-black .sv-root-modern .sv-checkbox__svg:active,
+.surveyjs-theme-black .sv-root-modern .sv-radio__svg:active {
+  fill: #555 !important;
+}
+
+.surveyjs-theme-black .sv-root-modern .sv-item__control:checked+.sv-radio__svg,
+.surveyjs-theme-black .sv-root-modern .sv-item__control:checked+.sv-checkbox__svg,
+.surveyjs-theme-black .sv-root-modern .sv-checkbox--checked .sv-checkbox__svg,
+.surveyjs-theme-black .sv-root-modern .sv-radio--checked .sv-radio__svg {
+  fill: #333 !important;
+}
+
+.surveyjs-theme-black .sv-root-modern .sv-item__control:focus+.sv-item__decorator {
+  border: 2px solid #333 !important;
+  box-shadow: 0 0 0 2px rgba(51, 51, 51, 0.25) !important;
+}
+
+/* Active states override for any hover elements */
+.surveyjs-theme-black .sv-root-modern .sv-question--selected {
+  border-color: #333 !important;
+}
+
+.surveyjs-theme-black .sv-root-modern .sv-action-bar-item:active,
+.surveyjs-theme-black .sv-root-modern .sv-action-bar-item--active {
+  background-color: #333 !important;
+}
+
+/* Fix double borders and outlines */
+.surveyjs-theme-black .svc-question__content,
+.surveyjs-theme-black .svc-panel__content,
+.surveyjs-theme-black .svc-row__content {
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+
+.surveyjs-theme-black .svc-question__content::before,
+.surveyjs-theme-black .svc-panel__content::before,
+.surveyjs-theme-black .svc-row__content::before,
+.surveyjs-theme-black .svc-page__content::before {
+  display: none !important;
+}
+
+/* Make sure selection states override any green background */
+.surveyjs-theme-black .sv-root-modern .sv-item--checked,
+.surveyjs-theme-black .sv-root-modern .sv-item--selected {
+  background-color: rgba(51, 51, 51, 0.1) !important;
+}
+
+/* Fix any remaining green highlight in selected elements */
+.surveyjs-theme-black .sv-root-modern .sv-matrix__cell--selected,
+.surveyjs-theme-black .sv-root-modern .sv-matrix__row--selected,
+.surveyjs-theme-black .sv-root-modern .sv-table__row--selected {
+  background-color: rgba(51, 51, 51, 0.1) !important;
+}
+
+/* Direct targeting of all buttons in active/selected states */
+.surveyjs-theme-black .sv-root-modern .sv-footer__prev-btn:active,
+.surveyjs-theme-black .sv-root-modern .sv-footer__next-btn:active,
+.surveyjs-theme-black .sv-root-modern .sv-footer__complete-btn:active,
+.surveyjs-theme-black .sv-root-modern .sv-btn:active,
+.surveyjs-theme-black .sv-root-modern .sv-btn--selected {
+  background-color: #333 !important;
+  border-color: #333 !important;
+}
+
+/* Target the plus button specifically - active states */
+.surveyjs-theme-black .svc-page__add-new-question-button:active,
+.surveyjs-theme-black .svc-row__add-new-question-button:active,
+.surveyjs-theme-black .svc-panel__add-new-question-button:active {
+  background-color: #555 !important;
+}
+
+/* Make absolutely sure no green colors remain in the form builder */
+.surveyjs-theme-black *[style*="rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="19b394"] {
+  background-color: #333 !important;
+  border-color: #333 !important;
+  outline-color: #333 !important;
+  color: #fff !important;
+}
+
+/* Target specifically clicked/selected items that might still have green color */
+.surveyjs-theme-black .sv-root-modern .sv-question--selected::before,
+.surveyjs-theme-black .sv-root-modern .sv-row--selected::before,
+.surveyjs-theme-black .sv-root-modern .sv-row--selected::after,
+.surveyjs-theme-black .sv-root-modern .sv-panel--selected::before,
+.surveyjs-theme-black .sv-root-modern .sv-panel--selected::after,
+.surveyjs-theme-black .sv-root-modern .sv-question--selected::after {
+  border-color: #333 !important;
+  background-color: #333 !important;
+}
+
+/* Specifically target the green border that appears on clicked elements */
+.surveyjs-theme-black .sv-root-modern .sv-question:focus,
+.surveyjs-theme-black .sv-root-modern .sv-row:focus,
+.surveyjs-theme-black .sv-root-modern .sv-panel:focus,
+.surveyjs-theme-black .sv-root-modern .sv-page:focus {
+  border-color: #333 !important;
+  outline-color: #333 !important;
+}
+
+/* Fix the double border issue by making sure pseudoelements don't add extra borders */
+.surveyjs-theme-black .svc-question__content::after,
+.surveyjs-theme-black .svc-panel__content::after,
+.surveyjs-theme-black .svc-row__content::after,
+.surveyjs-theme-black .svc-page__content::after,
+.surveyjs-theme-black .svc-question__content--selected::after,
+.surveyjs-theme-black .svc-panel__content--selected::after,
+.surveyjs-theme-black .svc-row__content--selected::after,
+.surveyjs-theme-black .svc-page__content--selected::after,
+.surveyjs-theme-black .svc-question__content--selected::before,
+.surveyjs-theme-black .svc-panel__content--selected::before,
+.surveyjs-theme-black .svc-row__content--selected::before,
+.surveyjs-theme-black .svc-page__content--selected::before {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  display: none !important;
+}
+
+/* Target SurveyJS's internal green colors by overriding inline styles */
+.surveyjs-theme-black [style*="background-color: rgb(25, 179, 148)"],
+.surveyjs-theme-black [style*="background-color: #19b394"],
+.surveyjs-theme-black [style*="background: rgb(25, 179, 148)"],
+.surveyjs-theme-black [style*="background: #19b394"] {
+  background-color: #333 !important;
+  background: #333 !important;
+}
+
+.surveyjs-theme-black [style*="border-color: rgb(25, 179, 148)"],
+.surveyjs-theme-black [style*="border-color: #19b394"],
+.surveyjs-theme-black [style*="border: 1px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black [style*="border: 1px solid #19b394"] {
+  border-color: #333 !important;
+  border: 1px solid #333 !important;
+}
+
+.surveyjs-theme-black [style*="color: rgb(25, 179, 148)"],
+.surveyjs-theme-black [style*="color: #19b394"] {
+  color: #333 !important;
+}
+
+/* Fix green highlighting in active state */
+.surveyjs-theme-black .sv-string-editor--active,
+.surveyjs-theme-black .sv-string-editor:focus {
+  background-color: rgba(51, 51, 51, 0.1) !important;
+  border-color: #333 !important;
+}
+
+/* Border for active/selected elements but not hovered */
+.surveyjs-theme-black .svc-question__content--selected {
+  border: 1px solid #333 !important;
+  background-color: rgba(51, 51, 51, 0.05) !important;
+}
+
+/* Ensure all buttons (including those with invisible green backgrounds) get our styles */
+.surveyjs-theme-black button,
+.surveyjs-theme-black .sv-btn {
+  background-color: #333 !important;
+  border-color: #333 !important;
+  color: white !important;
+}
+
+.surveyjs-theme-black button:hover,
+.surveyjs-theme-black button:focus,
+.surveyjs-theme-black button:active,
+.surveyjs-theme-black .sv-btn:hover,
+.surveyjs-theme-black .sv-btn:focus,
+.surveyjs-theme-black .sv-btn:active {
+  background-color: #555 !important;
+  border-color: #555 !important;
+}
+
+/* General theme overrides */
+.surveyjs-theme-black .sv-item__control-label,
+.surveyjs-theme-black .sv-selectbase__column {
+  color: #333;
+}
+
+/* Change hover and selection colors from green to black/grey */
+.surveyjs-theme-black .sv-root-modern .sv-btn--action,
+.surveyjs-theme-black .sv-root-modern .sv-btn--navigation,
+.surveyjs-theme-black .sv-root-modern .sv-action-bar-item--active {
+  background-color: #333 !important;
+  border-color: #333 !important;
+}
+
+/* Change hover state colors */
+.surveyjs-theme-black .sv-root-modern .sv-btn:hover,
+.surveyjs-theme-black .sv-root-modern .sv-btn:focus,
+.surveyjs-theme-black .sv-root-modern .sv-btn:active {
+  background-color: #555 !important;
+}
+
+/* Survey items hover state */
+.surveyjs-theme-black .sv-root-modern .sv-item--hover,
+.surveyjs-theme-black .sv-root-modern .sv-item:hover {
+  background-color: #f0f0f0 !important;
+  border-color: #888 !important;
+}
+
+/* Editor items hover/selection */
+.surveyjs-theme-black .svc-page .svc-hovered,
+.surveyjs-theme-black .sv-root-modern .svc-hovered,
+.surveyjs-theme-black .sv-root-modern .svc-question__content--hovered {
+  background-color: rgba(170, 170, 170, 0.3) !important;
+  border: 1px dashed #666 !important;
+  outline-color: #666 !important;
+}
+
+.surveyjs-theme-black .svc-page .svc-selected,
+.surveyjs-theme-black .sv-root-modern .svc-selected,
+.surveyjs-theme-black .sv-root-modern .svc-question__content--selected {
+  background-color: rgba(200, 200, 200, 0.3) !important;
+  border: 1px solid #666 !important;
+  outline-color: #666 !important;
+}
+
+/* Change the green focus/selection color */
+.surveyjs-theme-black .sv-root-modern .sv-item__svg:hover,
+.surveyjs-theme-black .sv-root-modern .sv-checkbox__svg:hover,
+.surveyjs-theme-black .sv-root-modern .sv-radio__svg:hover {
+  fill: #555 !important;
+}
+
+.surveyjs-theme-black .sv-root-modern .sv-item__control:checked+.sv-radio__svg,
+.surveyjs-theme-black .sv-root-modern .sv-item__control:checked+.sv-checkbox__svg,
+.surveyjs-theme-black .sv-root-modern .sv-checkbox--checked .sv-checkbox__svg,
+.surveyjs-theme-black .sv-root-modern .sv-radio--checked .sv-radio__svg {
+  fill: #333 !important;
+}
+
+.surveyjs-theme-black .sv-root-modern .sv-item__control:focus+.sv-item__decorator {
+  border-color: #333 !important;
+  box-shadow: 0 0 0 2px rgba(51, 51, 51, 0.25) !important;
+}
+
+/* Override any green color with our black/grey */
+.surveyjs-theme-black .sv-root-modern .sv-action-bar-item--secondary,
+.surveyjs-theme-black .sv-root-modern .sv-action-bar-item--secondary:hover {
+  background-color: #f5f5f5 !important;
+  color: #333 !important;
+}
+
+/* Selected item outline */
+.surveyjs-theme-black .sv-root-modern .sv-item__control:focus+.sv-item__decorator {
+  border: 2px solid #333 !important;
+}
+
+/* Drag-and-drop hover states */
+.surveyjs-theme-black .svc-page__drag-over {
+  background-color: rgba(150, 150, 150, 0.3) !important;
+}
+
+/* Panel and tab active states */
+.surveyjs-theme-black .sv-root-modern .sv-panel__title--expandable:focus,
+.surveyjs-theme-black .sv-root-modern .sv-panel__title--expandable:hover,
+.surveyjs-theme-black .sv-root-modern .sv-list__item:hover,
+.surveyjs-theme-black .sv-root-modern .sv-list__item:focus,
+.surveyjs-theme-black .sv-root-modern .sv-list__item--selected {
+  background-color: #eaeaea !important;
+  border-color: #ccc !important;
+}
+
+/* Form builder tool active state */
+.surveyjs-theme-black .svc-toolbox__tool--selected,
+.surveyjs-theme-black .svc-toolbox__category-header--active,
+.surveyjs-theme-black .svc-toolbox__category--selected,
+.surveyjs-theme-black .svc-item-value-wrapper:hover,
+.surveyjs-theme-black .svc-item-value--selected {
+  background-color: #eaeaea !important;
+  color: #333 !important;
+  border-color: #999 !important;
+}
+
+/* Links and focus states */
+.surveyjs-theme-black .sv-root-modern .sv-link:hover,
+.surveyjs-theme-black .sv-root-modern .sv-link:focus {
+  color: #555 !important;
+}
+
+/* Additional SurveyJS creator-specific overrides */
+.surveyjs-theme-black .svc-question__content:hover {
+  border-color: #666 !important;
+}
+
+.surveyjs-theme-black .svc-question__content--selected {
+  border-color: #333 !important;
+}
+
+/* Override the primary color used in various places */
+.surveyjs-theme-black .sv-root-modern {
+  --primary: #333 !important;
+  --primary-light: #666 !important;
+  --primary-foreground: #fff !important;
+}
+
+/* Specific targeting for hover states in the form builder */
+.surveyjs-theme-black .svc-question__content-actions .sv-action-bar-item:hover,
+.surveyjs-theme-black .svc-tab-designer .sv-action-bar-item:hover {
+  background-color: #333 !important;
+}
+
+/* Override specific drag-hover states */
+.surveyjs-theme-black .svc-question__content--drag-over-inside,
+.surveyjs-theme-black .svc-panel__content--drag-over-inside {
+  background-color: rgba(200, 200, 200, 0.5) !important;
+}
+
+.surveyjs-theme-black .svc-widget__content--selected {
+  border: 2px solid #333 !important;
+}
+
+/* Focus rings and outlines */
+.surveyjs-theme-black .svc-item-value--focused:focus,
+.surveyjs-theme-black .svc-item-value-controls--focused:focus {
+  outline-color: #333 !important;
+}
+
+/* Property grid editor colors */
+.surveyjs-theme-black .spg-row__question:focus-within {
+  border-color: #555 !important;
+}
+
+.surveyjs-theme-black .spg-input:focus {
+  border-color: #333 !important;
+}
+
+/* Creator tabs */
+.surveyjs-theme-black .svc-tabbed-menu-item--selected,
+.surveyjs-theme-black .svc-tabbed-menu-item:hover {
+  background-color: rgba(51, 51, 51, 0.1) !important;
+  border-bottom: 2px solid #333 !important;
+}
+
+/* For the form editor text inputs */
+.surveyjs-theme-black .sv-root-modern input:focus,
+.surveyjs-theme-black .sv-root-modern textarea:focus,
+.surveyjs-theme-black .sv-root-modern select:focus {
+  border-color: #333 !important;
+}
+
+/* Target green hover outline in form builder elements */
+.surveyjs-theme-black .svc-question__content--hovered::before,
+.surveyjs-theme-black .svc-panel__content--hovered::before,
+.surveyjs-theme-black .svc-page__content--hovered::before,
+.surveyjs-theme-black .svc-row__content--hovered::before,
+.surveyjs-theme-black .svc-page__content-actions::before,
+.surveyjs-theme-black .svc-row__content-actions::before,
+.surveyjs-theme-black .svc-page__add-new-question::before,
+.surveyjs-theme-black .svc-row__add-new-question::before {
+  border-color: #555 !important;
+  background-color: rgba(85, 85, 85, 0.1) !important;
+}
+
+/* Specific override for the green outline that appears when hovering over questions */
+.surveyjs-theme-black .svc-question__content--hovered {
+  outline: 1px solid #666 !important;
+  box-shadow: 0 0 0 1px #666 !important;
+}
+
+/* SurveyJS creator active elements */
+.surveyjs-theme-black .svc-creator__banner {
+  background-color: #333 !important;
+}
+
+.surveyjs-theme-black .svc-creator__banner-title {
+  color: #fff !important;
+}
+
+/* Specifically target the add question and add panel buttons */
+.surveyjs-theme-black .svc-page__question-type-selector-button,
+.surveyjs-theme-black .svc-page__panel-type-selector-button,
+.surveyjs-theme-black .svc-page__row-type-selector-button {
+  background-color: #555 !important;
+  border-color: #555 !important;
+}
+
+/* Target ghost/placeholder elements */
+.surveyjs-theme-black .svc-question__content-actions .sv-action-bar-item__icon use,
+.surveyjs-theme-black .svc-panel__content-actions .sv-action-bar-item__icon use {
+  fill: #333 !important;
+}
+
+/* Target the plus icon and other important icons */
+.surveyjs-theme-black .svc-question__content-actions .sv-svg-icon,
+.surveyjs-theme-black .svc-panel__content-actions .sv-svg-icon,
+.surveyjs-theme-black .svc-page__content-actions .sv-svg-icon,
+.surveyjs-theme-black .svc-row__content-actions .sv-svg-icon {
+  fill: #333 !important;
+}
+
+/* Override hover background for action buttons */
+.surveyjs-theme-black .svc-action-button:hover {
+  background-color: rgba(51, 51, 51, 0.1) !important;
+}
+
+/* Target specific green highlights with !important rules */
+.surveyjs-theme-black .sv-root-modern .sv-highlight {
+  background-color: rgba(51, 51, 51, 0.2) !important;
+}
+
+/* Make sure dropdown hover state is black/grey */
+.surveyjs-theme-black .sv-popup__container .sv-list__item:hover {
+  background-color: rgba(51, 51, 51, 0.1) !important;
+}
+
+/* Add buttons and new question indicators */
+.surveyjs-theme-black .svc-page__add-new-question,
+.surveyjs-theme-black .svc-row__add-new-question,
+.surveyjs-theme-black .svc-panel__add-new-question {
+  background-color: #333 !important;
+  border-color: #333 !important;
+}
+
+/* Target the plus button specifically */
+.surveyjs-theme-black .svc-page__add-new-question-button,
+.surveyjs-theme-black .svc-row__add-new-question-button,
+.surveyjs-theme-black .svc-panel__add-new-question-button {
+  color: #fff !important;
+  background-color: #333 !important;
+}
+
+/* Global color override - force ALL elements to use our colors */
+.surveyjs-theme-black * {
+  --primary-color: var(--our-dark) !important;
+  --secondary-color: var(--our-grey) !important;
+  --primary-hover-color: var(--our-grey) !important;
+  --secondary-hover-color: var(--our-light-grey) !important;
+}
+
+/* Replace ALL instances of the SurveyJS green color with our dark grey */
+.surveyjs-theme-black *[style*="rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="#19b394"],
+.surveyjs-theme-black *[style*="19b394"] {
+  background-color: var(--our-dark) !important;
+  background: var(--our-dark) !important;
+  border-color: var(--our-dark) !important;
+  color: white !important;
+  fill: var(--our-dark) !important;
+  stroke: var(--our-dark) !important;
+  outline-color: var(--our-dark) !important;
+}
+
+/* Catch-all for any element with green background */
+.surveyjs-theme-black *[style*="background-color: rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="background-color:#19b394"],
+.surveyjs-theme-black *[style*="background-color: #19b394"],
+.surveyjs-theme-black *[style*="background:rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="background: rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="background:#19b394"],
+.surveyjs-theme-black *[style*="background: #19b394"] {
+  background-color: var(--our-dark) !important;
+  background: var(--our-dark) !important;
+}
+
+/* Catch-all for any element with green border */
+.surveyjs-theme-black *[style*="border-color: rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-color:#19b394"],
+.surveyjs-theme-black *[style*="border-color: #19b394"],
+.surveyjs-theme-black *[style*="border:1px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border: 1px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border:1px solid #19b394"],
+.surveyjs-theme-black *[style*="border: 1px solid #19b394"] {
+  border-color: var(--our-dark) !important;
+  border: 1px solid var(--our-dark) !important;
+}
+
+/* Catch-all for any element with green text */
+.surveyjs-theme-black *[style*="color: rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="color:#19b394"],
+.surveyjs-theme-black *[style*="color: #19b394"] {
+  color: var(--our-dark) !important;
+}
+
+/* Add !important to ALL CSS properties to override any inline styles */
+.surveyjs-theme-black .sv-root-modern .sv-question--selected,
+.surveyjs-theme-black .sv-root-modern .sv-row--selected,
+.surveyjs-theme-black .sv-root-modern .sv-panel--selected,
+.surveyjs-theme-black .sv-root-modern .sv-page--selected,
+.surveyjs-theme-black .svc-question__content--selected,
+.surveyjs-theme-black .svc-panel__content--selected,
+.surveyjs-theme-black .svc-row__content--selected,
+.surveyjs-theme-black .svc-page__content--selected {
+  background-color: rgba(51, 51, 51, 0.05) !important;
+  border-color: var(--our-dark) !important;
+  outline-color: var(--our-dark) !important;
+  box-shadow: none !important;
+}
+
+/* Target all possible containers that might have green */
+.surveyjs-theme-black .sv-container-modern,
+.surveyjs-theme-black .sv-root-modern,
+.surveyjs-theme-black .sv-body,
+.surveyjs-theme-black .sv-page,
+.surveyjs-theme-black .sv-row,
+.surveyjs-theme-black .sv-question,
+.surveyjs-theme-black .sv-panel {
+  --sv-primary-color: var(--our-dark) !important;
+  --sv-secondary-color: var(--our-grey) !important;
+}
+
+/* Target any active/selected elements */
+.surveyjs-theme-black .sv-root-modern .is-active,
+.surveyjs-theme-black .sv-root-modern .active,
+.surveyjs-theme-black .sv-root-modern .selected,
+.surveyjs-theme-black .sv-root-modern [class*="--active"],
+.surveyjs-theme-black .sv-root-modern [class*="--selected"] {
+  background-color: var(--our-dark) !important;
+  border-color: var(--our-dark) !important;
+  color: white !important;
+}
+
+/* Target the container backgrounds */
+.surveyjs-theme-black .svc-question__content--selected,
+.surveyjs-theme-black .svc-panel__content--selected {
+  background-color: rgba(51, 51, 51, 0.05) !important;
+  border: 1px solid var(--our-dark) !important;
+}
+
+/* Override SurveyJS's CSS variables */
+.surveyjs-theme-black {
+  --sjs-primary-backcolor: var(--our-dark) !important;
+  --sjs-primary-backcolor-light: var(--our-grey) !important;
+  --sjs-primary-backcolor-dark: #222 !important;
+  
+  /* Secondary colors (selected state) */
+  --sjs-secondary-backcolor: var(--our-grey) !important;
+  --sjs-secondary-backcolor-light: var(--our-light-grey) !important;
+  --sjs-secondary-backcolor-semi-light: #666 !important;
+}
+
+/* Target the green outline that appears when hovering/selecting questions */
+.surveyjs-theme-black .svc-question__content::before,
+.surveyjs-theme-black .svc-panel__content::before,
+.surveyjs-theme-black .svc-row__content::before,
+.surveyjs-theme-black .svc-page__content::before {
+  border-color: var(--our-grey) !important;
+  background-color: transparent !important;
+  opacity: 0.1 !important;
+}
+
+/* Target hover states for all elements */
+.surveyjs-theme-black *:hover {
+  border-color: var(--our-grey) !important;
+}
+
+/* Target the question containers specifically */
+.surveyjs-theme-black .svc-question__content {
+  border: 1px solid transparent !important;
+}
+
+.surveyjs-theme-black .svc-question__content--selected {
+  border: 1px solid var(--our-dark) !important;
+  background-color: rgba(51, 51, 51, 0.05) !important;
+}
+
+.surveyjs-theme-black .svc-question__content--hovered {
+  border: 1px dashed var(--our-grey) !important;
+  background-color: rgba(85, 85, 85, 0.03) !important;
+}
+
+/* Force all SVG icons to use our colors */
+.surveyjs-theme-black svg,
+.surveyjs-theme-black svg *,
+.surveyjs-theme-black .sv-svg-icon,
+.surveyjs-theme-black .sv-svg-icon * {
+  fill: var(--our-dark) !important;
+  color: var(--our-dark) !important;
+  stroke: var(--our-dark) !important;
+}
+
+/* Target all buttons and interactive elements */
+.surveyjs-theme-black button,
+.surveyjs-theme-black .sv-btn,
+.surveyjs-theme-black .sv-action-bar-item {
+  background-color: var(--our-dark) !important;
+  border-color: var(--our-dark) !important;
+  color: white !important;
+}
+
+.surveyjs-theme-black button:hover,
+.surveyjs-theme-black .sv-btn:hover,
+.surveyjs-theme-black .sv-action-bar-item:hover {
+  background-color: var(--our-grey) !important;
+  border-color: var(--our-grey) !important;
+}
+
+/* Absolutely ensure no green remains */
+.surveyjs-theme-black *[class*="sv-"][style*="rgb(25, 179, 148)"],
+.surveyjs-theme-black *[class*="sv-"][style*="#19b394"],
+.surveyjs-theme-black *[class*="svc-"][style*="rgb(25, 179, 148)"],
+.surveyjs-theme-black *[class*="svc-"][style*="#19b394"] {
+  background-color: var(--our-dark) !important;
+  border-color: var(--our-dark) !important;
+  color: white !important;
+}
+
+/* Target the green tabs and underlines specifically */
+.surveyjs-theme-black .svc-tabbed-menu-item--selected,
+.surveyjs-theme-black .sv-root-modern .svc-tabbed-menu-item--selected {
+  border-bottom: 2px solid var(--our-dark) !important;
+  background-color: transparent !important;
+}
+
+/* Target the green underline in tab headers */
+.surveyjs-theme-black .svc-tabbed-menu-item-container::after,
+.surveyjs-theme-black .svc-tabbed-menu-item::after,
+.surveyjs-theme-black .svc-tabbed-menu-item::before {
+  background-color: var(--our-dark) !important;
+  border-bottom-color: var(--our-dark) !important;
+}
+
+/* Target all borders specifically */
+.surveyjs-theme-black *[style*="border-bottom-color: rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-bottom-color: #19b394"],
+.surveyjs-theme-black *[style*="border-bottom: 2px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-bottom: 2px solid #19b394"] {
+  border-bottom-color: var(--our-dark) !important;
+  border-bottom: 2px solid var(--our-dark) !important;
+}
+
+/* Target the horizontal lines/rulers too */
+.surveyjs-theme-black hr,
+.surveyjs-theme-black .svc-tab-designer hr, 
+.surveyjs-theme-black .sv-action-bar-separator {
+  background-color: var(--our-dark) !important;
+  border-color: var(--our-dark) !important;
+}
+
+/* Target specific green tab underlines */
+.surveyjs-theme-black .svc-tabbed-menu {
+  border-bottom-color: #ddd !important;
+}
+
+.surveyjs-theme-black .svc-tabbed-menu-item--selected::after,
+.surveyjs-theme-black .svc-tabbed-menu-item--selected::before {
+  background-color: var(--our-dark) !important;
+}
+
+/* Nuclear option for tab underline/bottom borders */
+.surveyjs-theme-black *[class*="svc-"][style*="border-bottom"],
+.surveyjs-theme-black *[class*="sv-"][style*="border-bottom"] {
+  border-bottom-color: var(--our-dark) !important;
+}
+
+/* Absolutely force specific tab element colors */
+.surveyjs-theme-black .svc-designer-header {
+  background-color: #f5f5f5 !important;
+}
+
+.surveyjs-theme-black .svc-designer-header .svc-tabbed-menu-item {
+  color: #333 !important;
+  border-bottom: 2px solid transparent !important;
+}
+
+.surveyjs-theme-black .svc-designer-header .svc-tabbed-menu-item--selected {
+  color: #333 !important;
+  border-bottom: 2px solid var(--our-dark) !important;
+}
+
+/* Target any borders or lines */
+.surveyjs-theme-black *[style*="border-top: 3px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-top: 3px solid #19b394"],
+.surveyjs-theme-black *[style*="border-top: 2px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-top: 2px solid #19b394"],
+.surveyjs-theme-black *[style*="border-left: 3px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-left: 3px solid #19b394"],
+.surveyjs-theme-black *[style*="border-right: 3px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-right: 3px solid #19b394"],
+.surveyjs-theme-black *[style*="border-bottom: 3px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-bottom: 3px solid #19b394"],
+.surveyjs-theme-black *[style*="border-bottom: 2px solid rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="border-bottom: 2px solid #19b394"] {
+  border-color: var(--our-dark) !important;
+}
+
+/* Force specific style overrides for any remaining green elements */
+.surveyjs-theme-black .svc-designer-header::after {
+  height: 3px;
+  background-color: var(--our-dark) !important;
+}
+
+/* Any inline style with green background-image should be changed */
+.surveyjs-theme-black *[style*="background-image: linear-gradient(to right, rgb(25, 179, 148)"],
+.surveyjs-theme-black *[style*="background-image: linear-gradient(to right, #19b394"] {
+  background-image: linear-gradient(to right, var(--our-dark), var(--our-dark)) !important;
+}
+
+/* Target that specific green line under Designer tab */
+.surveyjs-theme-black .svc-designer-header,
+.surveyjs-theme-black .svc-tab-designer,
+.surveyjs-theme-black .svc-tab-designer-content,
+.surveyjs-theme-black .svc-tab-designer + div,
+.surveyjs-theme-black .svc-tab-designer > div {
+  border-top: none !important;
+}
+
+.surveyjs-theme-black .svc-designer-header::before,
+.surveyjs-theme-black .svc-designer-header::after,
+.surveyjs-theme-black .svc-designer-header > *::before,
+.surveyjs-theme-black .svc-designer-header > *::after {
+  background-color: var(--our-dark) !important;
+  border-color: var(--our-dark) !important;
+} 
